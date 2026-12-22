@@ -127,6 +127,19 @@ jobs:
             else
               echo "Keeping the existing frontend port from $APP_DIR/.env."
               web_port="$(awk -F= '$1 == "WEB_PORT" { gsub(/\r/, "", $2); port=$2 } END { print port }' .env)"
+              case "$web_port" in ''|*[!0-9]*)
+                published_port="$(docker compose port frontend 80 2>/dev/null || true)"
+                web_port="${published_port##*:}"
+                case "$web_port" in ''|*[!0-9]*)
+                  echo "WEB_PORT is missing from .env and could not be read from the running frontend container."
+                  exit 1
+                  ;;
+                esac
+                sed -i '/^WEB_PORT=/d' .env
+                printf 'WEB_PORT=%s\n' "$web_port" >> .env
+                echo "Recovered frontend port $web_port from the running container and saved it to .env."
+                ;;
+              esac
             fi
             case "$web_port" in ''|*[!0-9]*)
               echo "WEB_PORT is invalid in $APP_DIR/.env."
