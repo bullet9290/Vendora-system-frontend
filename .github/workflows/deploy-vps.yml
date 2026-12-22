@@ -31,7 +31,9 @@ jobs:
           npm run build
 
       - name: Create deployment archive
-        run: tar -czf release.tar.gz --exclude=.git --exclude=node_modules --exclude=dist --exclude='.env*' --exclude=release.tar.gz .
+        run: |
+          mkdir -p .deploy-tmp
+          tar -czf .deploy-tmp/release.tar.gz --exclude=.git --exclude=node_modules --exclude=dist --exclude='.env*' --exclude=.deploy-tmp .
 
       - name: Copy release to VPS
         uses: appleboy/scp-action@v1.0.0
@@ -40,7 +42,7 @@ jobs:
           username: ${{ secrets.VPS_USERNAME }}
           password: ${{ secrets.VPS_PASSWORD }}
           port: ${{ vars.VPS_PORT || '22' }}
-          source: release.tar.gz
+          source: .deploy-tmp/release.tar.gz
           target: /tmp/
           overwrite: true
 
