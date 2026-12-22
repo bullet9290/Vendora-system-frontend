@@ -13,9 +13,10 @@ The development proxy forwards `/api/*` to `API_TARGET` and strips `/api`. Produ
 
 ## Docker and VPS production deployment
 
-The Docker image builds the Vue app and serves it with Nginx. Nginx provides SPA history fallback
-and forwards same-origin `/api/*` requests to `API_UPSTREAM`, removing the `/api` prefix just like
-the Vite development proxy. The default upstream is `https://vendora.sbpafrica.group`.
+The Docker image builds the Vue app and serves it with Nginx. The host Nginx site for
+`vendora.sbpafrica.group` proxies frontend traffic to the container. Container Nginx provides SPA
+history fallback and forwards same-origin `/api/*` requests to the backend at
+`https://vend.sbpafrica.group`, removing the `/api` prefix just like the Vite development proxy.
 
 To run it directly with Docker Compose:
 
@@ -25,17 +26,26 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Set `API_UPSTREAM` in `.env` to the backend origin. The frontend binds to `127.0.0.1:8080` by
-default so it can sit behind a TLS reverse proxy. For example, with Caddy installed on the VPS:
+Set `API_UPSTREAM` in `.env` to the backend origin. The frontend binds to `127.0.0.1:8081` by
+default so it can sit behind the host Nginx reverse proxy.
 
-```caddyfile
-store.example.com {
-    reverse_proxy 127.0.0.1:8080
-}
+Install Nginx and Certbot on the VPS. After the first deploy, install the site config from the
+deployed project (replace the path if `VPS_APP_DIR` is customized):
+
+```sh
+sudo apt-get update
+sudo apt-get install -y nginx certbot python3-certbot-nginx
+sudo cp /opt/vendora-frontend/nginx/vendora.sbpafrica.group.conf /etc/nginx/sites-available/vendora
+sudo ln -sfn /etc/nginx/sites-available/vendora /etc/nginx/sites-enabled/vendora
+sudo nginx -t
+sudo systemctl reload nginx
+sudo certbot --nginx -d vendora.sbpafrica.group
 ```
 
-Point the domain to the VPS and allow ports 80 and 443 through its firewall for Caddy's HTTPS.
-Keep Docker's frontend port private; don't open port 8080 publicly when using the local proxy.
+Point `vendora.sbpafrica.group` to the VPS and allow ports 80 and 443 through its firewall for HTTPS.
+The host config proxies to `127.0.0.1:8081`; if the workflow selects a different port, update the
+`proxy_pass` port in `/etc/nginx/sites-available/vendora`, run `sudo nginx -t`, then reload Nginx.
+Keep the Docker frontend port private; don't expose it publicly.
 
 ### GitHub Actions deploy
 
@@ -70,14 +80,14 @@ Log out and back in after adding the account to the `docker` group. Create `/opt
 on the VPS with the backend origin:
 
 ```dotenv
-API_UPSTREAM=https://vendora.sbpafrica.group
-WEB_PORT=8080
+API_UPSTREAM=https://vend.sbpafrica.group
+WEB_PORT=8081
 ```
 
 The workflow leaves this VPS `.env` file in place during deployments. If the frontend container is
-not already running, it scans from `WEB_PORT` (default `8080`) for the next free loopback port and
-saves the choice in `.env`; the workflow log prints the selected port. Point the TLS reverse proxy
-to that port if it selected a value other than `8080`. Later deployments reuse the saved port. Run
+not already running, it scans from `WEB_PORT` (default `8081`) for the next free loopback port and
+saves the choice in `.env`; the workflow log prints the selected port. Point host Nginx to that port
+if it selected a value other than `8081`. Later deployments reuse the saved port. Run
 the first deploy by pushing to `main` or selecting **Run workflow**. Check the workflow log and
 `docker compose ps` on the VPS.
 Use GitHub environment protection rules if production pushes should require review.

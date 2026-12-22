@@ -83,9 +83,13 @@ jobs:
             tar -xzf "/tmp/$ARCHIVE_NAME" -C "$APP_DIR"
             rm -f "/tmp/$ARCHIVE_NAME"
             cd "$APP_DIR"
+            touch .env
+            sed -i 's/\r$//' .env
+            sed -i '/^API_UPSTREAM=/d' .env
+            printf 'API_UPSTREAM=https://vend.sbpafrica.group\n' >> .env
             if [ -z "$(docker compose ps -q frontend)" ]; then
               start_port="$(awk -F= '$1 == "WEB_PORT" { gsub(/\r/, "", $2); port=$2 } END { print port }' .env 2>/dev/null || true)"
-              case "$start_port" in ''|*[!0-9]*) start_port=8080 ;; esac
+              case "$start_port" in ''|*[!0-9]*) start_port=8081 ;; esac
               web_port="$(python3 - "$start_port" <<'PY'
             import socket
             import sys
@@ -110,8 +114,11 @@ jobs:
               sed -i '/^WEB_PORT=/d' .env
               printf 'WEB_PORT=%s\n' "$web_port" >> .env
               echo "Selected frontend port: $web_port"
+              echo "Nginx upstream should be http://127.0.0.1:$web_port."
             else
               echo "Keeping the existing frontend port from $APP_DIR/.env."
+              web_port="$(awk -F= '$1 == "WEB_PORT" { gsub(/\r/, "", $2); port=$2 } END { print port }' .env)"
             fi
+            echo "Nginx upstream should be http://127.0.0.1:$web_port."
             docker compose up -d --build --remove-orphans
             docker compose ps
