@@ -34,7 +34,18 @@ export const tenants = {
   addMember: (tenantId, body) => post(`/tenants/${id(tenantId)}/members`, body),
   updateMember: (tenantId, userId, body) => patch(`/tenants/${id(tenantId)}/members/${id(userId)}`, body),
   removeMember: (tenantId, userId) => del(`/tenants/${id(tenantId)}/members/${id(userId)}`),
-  setOwner: (tenantId, userId) => request('PUT', `/admin/tenants/${id(tenantId)}/owner`, { body: { user_id: userId } }),
+  setOwner: async (tenantId, userId) => {
+    try {
+      return await request('PUT', `/admin/tenants/${id(tenantId)}/owner`, { body: { user_id: userId } })
+    } catch (error) {
+      if (error.status !== 404) throw error
+      const response = await get(`/tenants/${id(tenantId)}/members`)
+      const members = Array.isArray(response) ? response : (response?.items || response?.results || response?.members || [])
+      const member = members.find((item) => item.user_id === userId)
+      if (member) return patch(`/tenants/${id(tenantId)}/members/${id(userId)}`, { role: 'owner', is_active: true })
+      return post(`/tenants/${id(tenantId)}/members`, { user_id: userId, role: 'owner' })
+    }
+  },
   requestShop: (body) => post('/tenants/requests', body),
   shopRequests: (query) => get('/admin/tenant-requests', query),
   approveShopRequest: (requestId, body) => post(`/admin/tenant-requests/${id(requestId)}/approve`, body),
