@@ -11,6 +11,84 @@ npm run dev
 The development proxy forwards `/api/*` to `API_TARGET` and strips `/api`. Production builds use
 `VITE_API_URL` or a reverse proxy for `/api`, and need SPA fallback routing to `index.html`.
 
+## Docker and VPS production deployment
+
+The Docker image builds the Vue app and serves it with Nginx. Nginx provides SPA history fallback
+and forwards same-origin `/api/*` requests to `API_UPSTREAM`, removing the `/api` prefix just like
+the Vite development proxy. The default upstream is `https://vendora.sbpafrica.group`.
+
+To run it directly with Docker Compose:
+
+```sh
+cp .env.example .env
+docker compose up -d --build
+docker compose ps
+```
+
+Set `API_UPSTREAM` in `.env` to the backend origin. The frontend binds to `127.0.0.1:8080` by
+default so it can sit behind a TLS reverse proxy. For example, with Caddy installed on the VPS:
+
+```caddyfile
+store.example.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+Point the domain to the VPS and allow ports 80 and 443 through its firewall for Caddy's HTTPS.
+Keep Docker's frontend port private; don't open port 8080 publicly when using the local proxy.
+
+### GitHub Actions deploy
+
+`.github/workflows/deploy-vps.yml` builds the app for every push to `main` and can also be started
+from the Actions tab. It transfers a source archive over SSH, builds the Docker image on the VPS,
+and runs `docker compose up`. No VPS credential is committed to the repository.
+
+Add these GitHub repository **Actions secrets**:
+
+| Secret | Value |
+| --- | --- |
+| `VPS_HOST` | VPS IP address or SSH hostname |
+| `VPS_USERNAME` | Non-root deployment account |
+| `VPS_PASSWORD` | That account's SSH password |
+| `VPS_FINGERPRINT` | SSH host-key fingerprint in `SHA256:...` form |
+
+Optional repository **Actions variables**:
+
+| Variable | Default | Value |
+| --- | --- | --- |
+| `VPS_PORT` | `22` | SSH port if the VPS uses a different port |
+| `VPS_APP_DIR` | `/opt/vendora-frontend` | Deployment directory owned by the deploy account |
+
+On Ubuntu, install Docker Engine and the Docker Compose plugin, then make sure the deployment
+account can run Docker and write its deployment directory. For example, after creating the account:
+
+```sh
+sudo install -d -o "$USER" -g "$USER" /opt/vendora-frontend
+sudo usermod -aG docker "$USER"
+```
+
+Log out and back in after adding the account to the `docker` group. Create `/opt/vendora-frontend/.env`
+on the VPS with the backend origin:
+
+```dotenv
+API_UPSTREAM=https://vendora.sbpafrica.group
+WEB_PORT=8080
+```
+
+The workflow leaves this VPS `.env` file in place during deployments. Run the first deploy by pushing
+to `main` or selecting **Run workflow**. Check the workflow log and `docker compose ps` on the VPS.
+Use GitHub environment protection rules if production pushes should require review.
+
+Read the VPS host fingerprint from a trusted console session with
+`sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`, then save the full `SHA256:...`
+value as `VPS_FINGERPRINT`. The workflow verifies this fingerprint before transferring the release.
+
+This workflow accepts password-based SSH because the VPS account uses a password. Protect
+`VPS_PASSWORD` as a GitHub Actions secret, use a dedicated non-root account with only the access it
+needs, and rotate the password if it is ever exposed. Membership in the Docker group grants
+root-equivalent control of the VPS, so protect this deploy account accordingly. Switching the deployment to an SSH key is the
+recommended next security improvement.
+
 The platform home is `/`. Customers visit tenant storefronts at `/s/{shop-slug}`. Shop owners create
 workspaces at **Create your shop**; signed-in staff manage accessible shops under **Workspaces**.
 The frontend resolves a shop slug before loading its storefront and sends its ID as `X-Tenant-ID`

@@ -1,0 +1,67 @@
+name: Build and deploy frontend
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vendora-frontend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Create deployment archive
+        run: tar -czf release.tar.gz --exclude=.git --exclude=node_modules --exclude=dist --exclude='.env*' --exclude=release.tar.gz .
+
+      - name: Copy release to VPS
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
+          port: ${{ vars.VPS_PORT || '22' }}
+          source: release.tar.gz
+          target: /tmp/
+          overwrite: true
+
+      - name: Deploy on VPS
+        uses: appleboy/ssh-action@v1.2.4
+        env:
+          APP_DIR: ${{ vars.VPS_APP_DIR || '/opt/vendora-frontend' }}
+          ARCHIVE_NAME: release.tar.gz
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
+          port: ${{ vars.VPS_PORT || '22' }}
+          envs: APP_DIR,ARCHIVE_NAME
+          script: |
+            set -eu
+            mkdir -p "$APP_DIR"
+            tar -xzf "/tmp/$ARCHIVE_NAME" -C "$APP_DIR"
+            rm -f "/tmp/$ARCHIVE_NAME"
+            cd "$APP_DIR"
+            docker compose up -d --build --remove-orphans
+            docker compose ps
