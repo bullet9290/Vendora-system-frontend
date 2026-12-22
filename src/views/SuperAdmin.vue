@@ -73,6 +73,12 @@ async function load() {
   try {
     const shopResult = await tenants.list()
     shops.value = rows(shopResult).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    for (const shop of shops.value) {
+      const owner = shop.owner || shop.owner_user || null
+      const label = owner?.name || [owner?.first_name, owner?.last_name].filter(Boolean).join(' ') || owner?.email || shop.owner_name || shop.owner_email
+      if (label) ownerLabels[shop.id] = label
+      else delete ownerLabels[shop.id]
+    }
     if (!paymentTenantId.value && shops.value.length) paymentTenantId.value = shops.value[0].id
     loadedAt.value = new Date()
   } catch (e) { error.value = e.message }
