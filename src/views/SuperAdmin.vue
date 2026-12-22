@@ -11,6 +11,11 @@ const auth = useAuth()
 const toasts = useToasts()
 const shops = ref([])
 const accounts = ref([])
+const accountsLoading = ref(false)
+const shopRequests = ref([])
+const requestsLoading = ref(false)
+const requestsError = ref('')
+const activeShopRequest = ref(null)
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -42,7 +47,7 @@ const paymentForm = reactive({ secret_key: '', currency: 'GHS', callback_url: ''
 const systemStatus = ref('Checking')
 const loadedAt = ref(null)
 const adminTabs = [
-  { id: 'overview', label: 'Overview' }, { id: 'shops', label: 'Shops' },
+  { id: 'overview', label: 'Overview' }, { id: 'shops', label: 'Shops' }, { id: 'requests', label: 'Shop requests' },
   { id: 'users', label: 'Users' }, { id: 'payments', label: 'Paystack' },
   { id: 'activity', label: 'System & logs' },
 ]
@@ -59,6 +64,7 @@ const filteredAccounts = computed(() => {
   const term = userSearch.value.trim().toLowerCase()
   return term ? accounts.value.filter((user) => `${user.first_name} ${user.last_name} ${user.email} ${user.id}`.toLowerCase().includes(term)) : accounts.value
 })
+const ownerAccounts = computed(() => accounts.value.filter((account) => account.is_active !== false))
 
 async function load() {
   loading.value = true
@@ -75,9 +81,22 @@ async function load() {
 }
 
 async function loadAccounts() {
+  accountsLoading.value = true
   userError.value = ''
   try { accounts.value = rows(await users.list({ page_size: 100 })) }
   catch (e) { userError.value = e.message }
+  finally { accountsLoading.value = false }
+}
+
+async function loadShopRequests() {
+  requestsLoading.value = true
+  requestsError.value = ''
+  try { shopRequests.value = rows(await tenants.shopRequests({ status: 'pending', page: 1, page_size: 100 })) }
+  catch (e) {
+    requestsError.value = e.status === 404
+      ? 'The backend does not yet provide GET /admin/tenant-requests. Add the shop-request API contract before enabling this queue.'
+      : e.message
+  } finally { requestsLoading.value = false }
 }
 
 async function checkSystem() {
@@ -113,6 +132,7 @@ function changeAuditPage(page) {
 
 async function refreshCurrent() {
   await load()
+  if (activeTab.value === 'requests') await loadShopRequests()
   if (activeTab.value === 'activity') await Promise.all([loadAuditLogs(), checkSystem()])
   if (activeTab.value === 'users') await loadAccounts()
   if (activeTab.value === 'payments') await loadPaymentSettings()
@@ -122,17 +142,24 @@ async function createShop() {
   saving.value = true
   error.value = ''
   try {
-    const created = await tenants.create({ name: newShop.value.name.trim(), slug: newShop.value.slug.trim().toLowerCase() })
-    shops.value = [created, ...shops.value]
-    const ownerId = ownerSelection.newShop
-    if (ownerId) {
-      try { await tenants.addMember(created.id, { user_id: ownerId, role: 'owner' }); toasts.push('Shop created and owner assigned.') }
-      catch (e) { toasts.push(`Shop created, but owner assignment failed: ${e.message}`, 'error') }
+    const shopDetails = { name: newShop.value.name.trim(), slug: newShop.value.slug.trim().toLowerCase() }
+    let created
+    if (activeShopRequest.value) {
+      const result = await tenants.approveShopRequest(activeShopRequest.value.id, { tenant_name: shopDetails.name, tenant_slug: shopDetails.slug, owner_user_id: ownerSelection.newShop })
+      created = result?.tenant
+      if (!created?.id) throw new Error('The backend did not return the created tenant for this request.')
+      shopRequests.value = shopRequests.value.filter((request) => request.id !== activeShopRequest.value.id)
+      toasts.push('Shop request approved and owner assigned.')
+    } else {
+      created = await tenants.adminCreate({ ...shopDetails, owner_user_id: ownerSelection.newShop })
+      if (!created?.id) throw new Error('The backend did not return the created shop.')
+      toasts.push('Shop created and owner assigned.')
     }
+    shops.value = [created, ...shops.value]
     newShop.value = { name: '', slug: '' }
     ownerSelection.newShop = ''
     showCreate.value = false
-    if (!ownerId) toasts.push('Shop created. Assign its owner from the directory when ready.')
+    activeShopRequest.value = null
     if (!paymentTenantId.value) paymentTenantId.value = created.id
   } catch (e) { error.value = e.message }
   finally { saving.value = false }
@@ -153,12 +180,29 @@ async function assignOwner(shop) {
   if (!userId) return
   saving.value = true
   try {
-    const member = rows(await tenants.members(shop.id)).find((item) => item.user_id === userId)
-    if (member) await tenants.updateMember(shop.id, userId, { role: 'owner', is_active: true })
-    else await tenants.addMember(shop.id, { user_id: userId, role: 'owner' })
+    await tenants.setOwner(shop.id, userId)
     toasts.push(`Shop owner updated for ${shop.name}.`)
     ownerSelection[shop.id] = ''
   } catch (e) { toasts.push(`Owner assignment failed: ${e.message}`, 'error') }
+  finally { saving.value = false }
+}
+
+async function setupShopRequest(request) {
+  if (!ownerAccounts.value.length && !accountsLoading.value) await loadAccounts()
+  activeShopRequest.value = request
+  newShop.value = { name: request.shop_name || '', slug: request.requested_slug || '' }
+  ownerSelection.newShop = request.user_id || ''
+  showCreate.value = true
+  activeTab.value = 'shops'
+}
+
+async function rejectShopRequest(request) {
+  saving.value = true
+  try {
+    await tenants.rejectShopRequest(request.id)
+    shopRequests.value = shopRequests.value.filter((item) => item.id !== request.id)
+    toasts.push('Shop request declined.')
+  } catch (e) { toasts.push(`Could not decline request: ${e.message}`, 'error') }
   finally { saving.value = false }
 }
 
@@ -245,6 +289,8 @@ async function savePaymentSettings() {
 function setTab(tabId) {
   activeTab.value = tabId
   if (tabId === 'users') void loadAccounts()
+  if (tabId === 'shops' && !accounts.value.length) void loadAccounts()
+  if (tabId === 'requests') void loadShopRequests()
   if (tabId === 'payments') void loadPaymentSettings()
   if (tabId === 'activity') { void checkSystem(); void loadAuditLogs(true) }
 }
@@ -273,7 +319,7 @@ onMounted(load)
     <main class="platform-main">
       <header class="platform-topbar"><div><span class="platform-breadcrumb">Platform</span><span class="platform-divider">/</span><strong>{{ activeTabLabel }}</strong></div><div class="platform-top-actions"><span class="platform-live"><i></i> System console</span><button class="btn ghost" :disabled="loading || auditLoading" @click="refreshCurrent">{{ loading || auditLoading ? 'Refreshing…' : 'Refresh data' }}</button></div></header>
       <section class="platform-content">
-        <div class="platform-welcome"><div><p class="eyebrow">CONTROL CENTER</p><h1>{{ activeTabLabel }}</h1><p>Manage shops, accounts, payments, and platform operations.</p></div><button v-if="activeTab === 'shops'" class="btn" @click="showCreate = !showCreate">{{ showCreate ? 'Close form' : '+ Create shop' }}</button></div>
+        <div class="platform-welcome"><div><p class="eyebrow">CONTROL CENTER</p><h1>{{ activeTabLabel }}</h1><p>Manage shops, accounts, payments, and platform operations.</p></div><button v-if="activeTab === 'shops'" class="btn" @click="showCreate = !showCreate; activeShopRequest = null">{{ showCreate ? 'Close form' : '+ Create shop' }}</button></div>
         <nav class="platform-tabs" aria-label="Super-admin sections"><button v-for="tab in adminTabs" :key="tab.id" :class="{ active: activeTab === tab.id }" @click="setTab(tab.id)">{{ tab.label }}</button></nav>
         <div v-if="error && activeTab === 'shops'" class="platform-error" role="alert">{{ error }} <button class="link" @click="load">Try again</button></div>
 
@@ -288,16 +334,27 @@ onMounted(load)
         </template>
 
         <template v-else-if="activeTab === 'shops'">
-        <form v-if="showCreate" class="platform-create panel" @submit.prevent="createShop"><div><p class="eyebrow">NEW TENANT</p><h2>Create a shop workspace</h2></div><label>Shop name<input v-model="newShop.name" required maxlength="120" placeholder="Example: Northside Market" /></label><label>Shop URL slug<input v-model="newShop.slug" required minlength="2" maxlength="80" pattern="[a-zA-Z0-9-]+" placeholder="northside-market" /></label><label>Assign an owner (optional)<select v-model="ownerSelection.newShop"><option value="">Assign later</option><option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.first_name }} {{ account.last_name }} · {{ account.email }}</option></select></label><button class="btn" :disabled="saving">{{ saving ? 'Creating…' : 'Create shop' }}</button></form>
+        <form v-if="showCreate" class="platform-create panel" @submit.prevent="createShop"><div><p class="eyebrow">{{ activeShopRequest ? 'APPROVE REQUEST' : 'NEW TENANT' }}</p><h2>{{ activeShopRequest ? 'Create the requested shop' : 'Create a shop workspace' }}</h2><p v-if="activeShopRequest" class="platform-muted">The requester will be assigned as its owner.</p></div><label>Shop name<input v-model="newShop.name" required maxlength="120" placeholder="Example: Northside Market" /></label><label>Shop URL slug<input v-model="newShop.slug" required minlength="2" maxlength="80" pattern="[a-zA-Z0-9-]+" placeholder="northside-market" /></label><label>Assign an owner<select v-model="ownerSelection.newShop" required><option value="">{{ accountsLoading ? 'Loading accounts...' : ownerAccounts.length ? 'Select an account' : 'No active accounts' }}</option><option v-for="account in ownerAccounts" :key="account.id" :value="account.id">{{ account.first_name }} {{ account.last_name }} · {{ account.email }}</option></select></label><button class="btn" :disabled="saving || accountsLoading || !ownerSelection.newShop">{{ saving ? 'Creating…' : activeShopRequest ? 'Create shop and approve' : 'Create shop' }}</button></form>
+
+        <div v-if="userError && activeTab === 'shops'" class="platform-error" role="alert">Could not load accounts for owner assignment: {{ userError }} <button class="link" @click="loadAccounts">Try again</button></div>
 
         <section id="tenant-directory" class="platform-directory panel">
           <div class="platform-directory-head"><div><p class="eyebrow">TENANT MANAGEMENT</p><h2>Shop directory</h2><p>Tenant records returned by the backend for this super-admin account.</p></div><label class="platform-search"><span>⌕</span><input v-model="search" type="search" placeholder="Search shops" aria-label="Search shops" /></label></div>
           <div class="platform-table-wrap"><table class="platform-table"><thead><tr><th>Shop</th><th>Storefront</th><th>Status</th><th>Created</th><th>Assign owner</th><th>Actions</th></tr></thead>
-            <tbody v-if="filtered.length"><tr v-for="shop in filtered" :key="shop.id"><td><span class="platform-shop-avatar">{{ shop.name?.slice(0, 1)?.toUpperCase() || 'S' }}</span><span class="platform-shop-name"><strong>{{ shop.name }}</strong><small>{{ shop.slug }}</small></span></td><td><a v-if="shop.slug && shop.is_active !== false" :href="storefrontPath(shop.slug)" target="_blank" rel="noopener noreferrer">Open storefront ↗</a><span v-else class="platform-muted">Unavailable</span></td><td><span class="platform-status" :class="shop.is_active === false ? 'paused' : 'active'"><i></i>{{ shop.is_active === false ? 'Paused' : 'Active' }}</span></td><td>{{ when(shop.created_at) }}</td><td><div class="platform-owner-control"><select v-model="ownerSelection[shop.id]" aria-label="Select shop owner"><option value="">Select account</option><option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.first_name }} {{ account.last_name }} · {{ account.email }}</option></select><button class="platform-row-action" :disabled="!ownerSelection[shop.id] || saving" @click="assignOwner(shop)">Set owner</button></div></td><td><button class="platform-row-action" @click="toggleShop(shop)">{{ shop.is_active === false ? 'Activate' : 'Pause shop' }}</button></td></tr></tbody>
+            <tbody v-if="filtered.length"><tr v-for="shop in filtered" :key="shop.id"><td><span class="platform-shop-avatar">{{ shop.name?.slice(0, 1)?.toUpperCase() || 'S' }}</span><span class="platform-shop-name"><strong>{{ shop.name }}</strong><small>{{ shop.slug }}</small></span></td><td><a v-if="shop.slug && shop.is_active !== false" :href="storefrontPath(shop.slug)" target="_blank" rel="noopener noreferrer">Open storefront ↗</a><span v-else class="platform-muted">Unavailable</span></td><td><span class="platform-status" :class="shop.is_active === false ? 'paused' : 'active'"><i></i>{{ shop.is_active === false ? 'Paused' : 'Active' }}</span></td><td>{{ when(shop.created_at) }}</td><td><div class="platform-owner-control"><select v-model="ownerSelection[shop.id]" aria-label="Select shop owner"><option value="">{{ accountsLoading ? 'Loading accounts...' : ownerAccounts.length ? 'Select account' : 'No active accounts' }}</option><option v-for="account in ownerAccounts" :key="account.id" :value="account.id">{{ account.first_name }} {{ account.last_name }} · {{ account.email }}</option></select><button class="platform-row-action" :disabled="!ownerSelection[shop.id] || saving || accountsLoading" @click="assignOwner(shop)">Set owner</button></div></td><td><button class="platform-row-action" @click="toggleShop(shop)">{{ shop.is_active === false ? 'Activate' : 'Pause shop' }}</button></td></tr></tbody>
             <tbody v-else><tr><td colspan="6" class="platform-empty">{{ loading ? 'Loading shops…' : 'No shops match your search.' }}</td></tr></tbody>
           </table></div>
           <footer class="platform-directory-footer"><span>{{ filtered.length }} of {{ shops.length }} shops</span><span v-if="loadedAt">Last updated {{ when(loadedAt) }}</span></footer>
         </section>
+        </template>
+
+        <template v-else-if="activeTab === 'requests'">
+          <div v-if="requestsError" class="platform-error" role="alert">{{ requestsError }} <button class="link" @click="loadShopRequests">Try again</button></div>
+          <section class="platform-directory panel">
+            <div class="platform-directory-head"><div><p class="eyebrow">SHOP ONBOARDING</p><h2>Shop requests</h2><p>Review requests and create approved shops with the requester assigned as owner.</p></div><button class="btn ghost" :disabled="requestsLoading" @click="loadShopRequests">{{ requestsLoading ? 'Loading...' : 'Refresh requests' }}</button></div>
+            <div class="platform-table-wrap"><table class="platform-table"><thead><tr><th>Requested shop</th><th>Requester</th><th>Details</th><th>Submitted</th><th>Actions</th></tr></thead><tbody v-if="shopRequests.length"><tr v-for="request in shopRequests" :key="request.id"><td><span class="platform-shop-name"><strong>{{ request.shop_name }}</strong><small>/s/{{ request.requested_slug }}</small></span></td><td><span class="platform-shop-name"><strong>{{ request.user_name || request.user_email || request.user_id }}</strong><small v-if="request.user_email && request.user_name">{{ request.user_email }}</small></span></td><td>{{ request.message || '—' }}</td><td>{{ when(request.created_at) }}</td><td><div class="platform-user-actions"><button class="platform-row-action" :disabled="saving" @click="setupShopRequest(request)">Set up shop</button><button class="platform-row-action danger" :disabled="saving" @click="rejectShopRequest(request)">Decline</button></div></td></tr></tbody><tbody v-else><tr><td colspan="5" class="platform-empty">{{ requestsLoading ? 'Loading requests...' : 'No pending shop requests.' }}</td></tr></tbody></table></div>
+            <footer class="platform-directory-footer"><span>{{ shopRequests.length }} pending requests</span></footer>
+          </section>
         </template>
 
         <template v-else-if="activeTab === 'users'">

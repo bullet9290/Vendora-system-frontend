@@ -15,7 +15,7 @@ const menuOpen = ref(false)
         <a href="#features" @click="menuOpen = false">Features</a>
         <a href="#how-it-works" @click="menuOpen = false">How it works</a>
         <router-link class="platform-signin" to="/login">Sign in</router-link>
-        <router-link class="platform-nav-cta" to="/create-shop">Create your shop <span aria-hidden="true">→</span></router-link>
+        <router-link class="platform-nav-cta" to="/create-shop">Request a shop <span aria-hidden="true">→</span></router-link>
       </nav>
     </header>
 
@@ -24,9 +24,9 @@ const menuOpen = ref(false)
         <div class="platform-hero-copy">
           <p class="platform-eyebrow"><span></span> YOUR BUSINESS, YOUR STORE</p>
           <h1>Good things deserve<br /><em>a great shop.</em></h1>
-          <p class="platform-hero-description">Bring your products, orders and customers together. Create your own online shop and share one simple link with the world.</p>
+          <p class="platform-hero-description">Bring your products, orders and customers together. Request an online shop and share one simple link with the world after approval.</p>
           <div class="platform-actions">
-            <router-link class="platform-primary" to="/create-shop">Create your shop <span aria-hidden="true">→</span></router-link>
+            <router-link class="platform-primary" to="/create-shop">Request a shop <span aria-hidden="true">→</span></router-link>
             <router-link class="platform-secondary" to="/login">Sign in to your shop</router-link>
           </div>
           <div class="platform-proof"><span aria-hidden="true">✦</span> A beautiful storefront, ready for your business.</div>
@@ -54,12 +54,12 @@ const menuOpen = ref(false)
       </section>
 
       <section id="how-it-works" class="platform-steps">
-        <div class="steps-copy"><p class="platform-eyebrow">A SIMPLE WAY TO GET STARTED</p><h2>Your shop is just a few steps away.</h2><p>Set up your workspace, add your products, and share your shop link whenever you’re ready.</p><router-link class="platform-primary" to="/create-shop">Create your shop <span aria-hidden="true">→</span></router-link></div>
-        <ol class="steps-list"><li><span>01</span><div><strong>Create your workspace</strong><small>Choose a name and a link for your shop.</small></div></li><li><span>02</span><div><strong>Add your products</strong><small>Build a catalog that feels like your business.</small></div></li><li><span>03</span><div><strong>Share your shop</strong><small>Send your unique link to customers and start selling.</small></div></li></ol>
+        <div class="steps-copy"><p class="platform-eyebrow">A SIMPLE WAY TO GET STARTED</p><h2>Your shop is just a few steps away.</h2><p>Send a request and an administrator will review it, create your workspace and assign you as owner.</p><router-link class="platform-primary" to="/create-shop">Request a shop <span aria-hidden="true">→</span></router-link></div>
+        <ol class="steps-list"><li><span>01</span><div><strong>Request your workspace</strong><small>Tell us your preferred shop name and link.</small></div></li><li><span>02</span><div><strong>Add your products</strong><small>Build a catalog that feels like your business.</small></div></li><li><span>03</span><div><strong>Share your shop</strong><small>Send your unique link to customers and start selling.</small></div></li></ol>
       </section>
     </main>
 
-    <footer class="platform-footer"><router-link to="/" class="platform-brand"><span class="platform-mark">C</span><span>counter<small>SELL BEAUTIFULLY</small></span></router-link><span>Made for the people building something of their own.</span><router-link to="/create-shop">Start your shop <span aria-hidden="true">→</span></router-link></footer>
+    <footer class="platform-footer"><router-link to="/" class="platform-brand"><span class="platform-mark">C</span><span>counter<small>SELL BEAUTIFULLY</small></span></router-link><span>Made for the people building something of their own.</span><router-link to="/create-shop">Request a shop <span aria-hidden="true">→</span></router-link></footer>
   </div>
 </template>
 

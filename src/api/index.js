@@ -26,6 +26,7 @@ export const auth = {
 export const tenants = {
   list: () => get('/tenants'),
   create: (body) => post('/tenants', body),
+  adminCreate: (body) => post('/admin/tenants', body),
   update: (tenantId, body) => patch(`/tenants/${id(tenantId)}`, body),
   updateStorefront: (tenantId, body) => patch(`/tenants/${id(tenantId)}/storefront`, body),
   resolve: (slug) => request('GET', `/tenants/resolve/${id(slug)}`, { noAuth: true }),
@@ -33,6 +34,11 @@ export const tenants = {
   addMember: (tenantId, body) => post(`/tenants/${id(tenantId)}/members`, body),
   updateMember: (tenantId, userId, body) => patch(`/tenants/${id(tenantId)}/members/${id(userId)}`, body),
   removeMember: (tenantId, userId) => del(`/tenants/${id(tenantId)}/members/${id(userId)}`),
+  setOwner: (tenantId, userId) => request('PUT', `/admin/tenants/${id(tenantId)}/owner`, { body: { user_id: userId } }),
+  requestShop: (body) => post('/tenants/requests', body),
+  shopRequests: (query) => get('/admin/tenant-requests', query),
+  approveShopRequest: (requestId, body) => post(`/admin/tenant-requests/${id(requestId)}/approve`, body),
+  rejectShopRequest: (requestId, body = {}) => post(`/admin/tenant-requests/${id(requestId)}/reject`, body),
 }
 
 export const users = {

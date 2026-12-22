@@ -35,8 +35,8 @@ async function openShop(item) {
 </script>
 
 <template>
-  <div class="page-head"><div><h1>Your shops</h1><p class="muted">Choose a shop to manage.</p></div><router-link class="btn" to="/create-shop">Create a shop</router-link></div>
-  <State :loading="loading" :error="error" :empty="!tenant.items.length" empty-text="No shops are available for this account." @retry="load"><template #action><router-link class="btn ghost" to="/create-shop">Create your first shop</router-link></template>
+  <div class="page-head"><div><h1>Your shops</h1><p class="muted">Choose a shop to manage.</p></div><router-link class="btn" to="/create-shop">Request a shop</router-link></div>
+  <State :loading="loading" :error="error" :empty="!tenant.items.length" empty-text="No shops are available for this account." @retry="load"><template #action><router-link class="btn ghost" to="/create-shop">Request your first shop</router-link></template>
     <div class="workspace-grid"><article v-for="item in tenant.items" :key="item.id" class="panel workspace-card">
       <div class="workspace-heading"><div><p class="eyebrow">{{ item.id === tenant.activeId ? 'CURRENT SHOP' : 'SHOP' }}</p><h2>{{ item.name }}</h2></div><span class="badge" :data-status="item.is_active ? 'completed' : 'cancelled'">{{ item.is_active ? 'Active' : 'Inactive' }}</span></div>
       <dl class="workspace-facts"><dt>Store URL</dt><dd v-if="item.slug"><a :href="storefrontPath(item.slug)" target="_blank" rel="noopener noreferrer">/s/{{ item.slug }} ↗</a></dd><dd v-else class="muted">No public URL</dd><dt>Created</dt><dd>{{ when(item.created_at) }}</dd></dl>
