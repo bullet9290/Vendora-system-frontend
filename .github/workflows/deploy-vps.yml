@@ -81,6 +81,13 @@ jobs:
               echo "VPS_APP_DIR is empty after removing line breaks. Check the production environment variable."
               exit 1
             fi
+            case "$APP_DIR" in
+              /*) ;;
+              home/*) APP_DIR="/$APP_DIR" ;;
+              '~') APP_DIR="$HOME" ;;
+              '~/'*) APP_DIR="$HOME/${APP_DIR#\~/}" ;;
+              *) APP_DIR="$HOME/${APP_DIR#./}" ;;
+            esac
             mkdir -p "$APP_DIR"
             tar -xzf "/tmp/$ARCHIVE_NAME" -C "$APP_DIR"
             rm -f "/tmp/$ARCHIVE_NAME"
