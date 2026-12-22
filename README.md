@@ -29,23 +29,13 @@ docker compose ps
 Set `API_UPSTREAM` in `.env` to the backend origin. The frontend binds to `127.0.0.1:8081` by
 default so it can sit behind the host Nginx reverse proxy.
 
-Install Nginx and Certbot on the VPS. After the first deploy, install the site config from the
-deployed project (replace the path if `VPS_APP_DIR` is customized):
-
-```sh
-sudo apt-get update
-sudo apt-get install -y nginx certbot python3-certbot-nginx
-sudo cp /opt/vendora-frontend/nginx/vendora.sbpafrica.group.conf /etc/nginx/sites-available/vendora
-sudo ln -sfn /etc/nginx/sites-available/vendora /etc/nginx/sites-enabled/vendora
-sudo nginx -t
-sudo systemctl reload nginx
-sudo certbot --nginx -d vendora.sbpafrica.group
-```
-
-Point `vendora.sbpafrica.group` to the VPS and allow ports 80 and 443 through its firewall for HTTPS.
-The host config proxies to `127.0.0.1:8081`; if the workflow selects a different port, update the
-`proxy_pass` port in `/etc/nginx/sites-available/vendora`, run `sudo nginx -t`, then reload Nginx.
-Keep the Docker frontend port private; don't expose it publicly.
+The deployment workflow installs Nginx and Certbot, writes the host site config, updates its
+upstream to the selected container port, and requests an HTTPS certificate for
+`vendora.sbpafrica.group`. Point that domain to the VPS and allow ports 80 and 443 through its
+firewall. The SSH deploy account must have sudo access. Set the optional `LETSENCRYPT_EMAIL`
+environment variable under `production` to receive certificate expiry notices; without it, the
+workflow registers with Let's Encrypt without an email address. Keep the Docker frontend port
+private; don't expose it publicly.
 
 ### GitHub Actions deploy
 

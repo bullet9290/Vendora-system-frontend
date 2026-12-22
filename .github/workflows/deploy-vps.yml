@@ -66,12 +66,14 @@ jobs:
         env:
           APP_DIR: ${{ vars.VPS_APP_DIR || '/opt/vendora-frontend' }}
           ARCHIVE_NAME: release.tar.gz
+          SUDO_PASSWORD: ${{ secrets.VPS_SUDO_PASSWORD || secrets.VPS_PASSWORD }}
+          LETSENCRYPT_EMAIL: ${{ vars.LETSENCRYPT_EMAIL }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           password: ${{ secrets.VPS_PASSWORD }}
           port: ${{ vars.VPS_PORT || '22' }}
-          envs: APP_DIR,ARCHIVE_NAME
+          envs: APP_DIR,ARCHIVE_NAME,SUDO_PASSWORD,LETSENCRYPT_EMAIL
           script: |
             set -eu
             APP_DIR="$(printf '%s' "$APP_DIR" | tr -d '\r\n')"
@@ -119,6 +121,39 @@ jobs:
               echo "Keeping the existing frontend port from $APP_DIR/.env."
               web_port="$(awk -F= '$1 == "WEB_PORT" { gsub(/\r/, "", $2); port=$2 } END { print port }' .env)"
             fi
+            case "$web_port" in ''|*[!0-9]*)
+              echo "WEB_PORT is invalid in $APP_DIR/.env."
+              exit 1
+              ;;
+            esac
             echo "Nginx upstream should be http://127.0.0.1:$web_port."
             docker compose up -d --build --remove-orphans
             docker compose ps
+
+            sudo_run() {
+              printf '%s\n' "$SUDO_PASSWORD" | sudo -S -p '' "$@"
+            }
+            sudo_run -v
+            sudo_run env DEBIAN_FRONTEND=noninteractive apt-get update
+            sudo_run env DEBIAN_FRONTEND=noninteractive apt-get install -y nginx certbot python3-certbot-nginx
+
+            site_file=/etc/nginx/sites-available/vendora-frontend
+            enabled_file=/etc/nginx/sites-enabled/vendora-frontend
+            if [ -f "$site_file" ]; then
+              sudo_run sed -i -E "s#proxy_pass http://127.0.0.1:[0-9]+;#proxy_pass http://127.0.0.1:$web_port;#g" "$site_file"
+            else
+              sed "s#127.0.0.1:8081#127.0.0.1:$web_port#g" "$APP_DIR/nginx/vendora.sbpafrica.group.conf" > /tmp/vendora-frontend.conf
+              sudo_run install -m 644 /tmp/vendora-frontend.conf "$site_file"
+              rm -f /tmp/vendora-frontend.conf
+            fi
+            sudo_run ln -sfn "$site_file" "$enabled_file"
+            sudo_run nginx -t
+            sudo_run systemctl reload nginx
+
+            if [ -n "$LETSENCRYPT_EMAIL" ]; then
+              sudo_run certbot --nginx --non-interactive --agree-tos --redirect --email "$LETSENCRYPT_EMAIL" -d vendora.sbpafrica.group
+            else
+              sudo_run certbot --nginx --non-interactive --agree-tos --redirect --register-unsafely-without-email -d vendora.sbpafrica.group
+            fi
+            sudo_run nginx -t
+            sudo_run systemctl reload nginx
