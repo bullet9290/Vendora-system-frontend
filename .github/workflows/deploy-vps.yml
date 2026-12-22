@@ -49,6 +49,39 @@ jobs:
             fi
           done
 
+      - name: Check VPS SSH connectivity
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+        run: |
+          python - "$VPS_HOST" "$VPS_PORT" <<'PY'
+          import socket
+          import sys
+          import time
+
+          host, port_text = sys.argv[1:]
+          try:
+              port = int(port_text)
+              if not 1 <= port <= 65535:
+                  raise ValueError
+          except ValueError:
+              print("::error::VPS_PORT must be a TCP port from 1 to 65535.")
+              raise SystemExit(1)
+
+          for attempt in range(1, 4):
+              try:
+                  with socket.create_connection((host, port), timeout=6):
+                      print(f"VPS SSH endpoint is reachable on port {port}.")
+                      raise SystemExit(0)
+              except OSError as error:
+                  print(f"SSH connectivity attempt {attempt}/3 failed: {error}")
+                  if attempt < 3:
+                      time.sleep(2)
+
+          print("::error::GitHub Actions cannot reach the VPS SSH port. Check VPS_HOST/VPS_PORT, the VPS firewall or provider security rules, and that sshd is listening. If inbound access is IP-restricted, allow GitHub-hosted runner traffic or use a self-hosted runner.")
+          raise SystemExit(1)
+          PY
+
       - name: Copy release to VPS
         uses: appleboy/scp-action@v1.0.0
         with:
