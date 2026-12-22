@@ -198,7 +198,15 @@ async function assignOwner(shop) {
   if (!userId) return
   saving.value = true
   try {
-    await tenants.setOwner(shop.id, userId)
+    const updated = await tenants.setOwner(shop.id, userId)
+    const index = shops.value.findIndex((item) => item.id === shop.id)
+    if (index >= 0) {
+      shops.value[index] = {
+        ...shops.value[index],
+        ...(updated && typeof updated === 'object' && updated.id === shop.id ? updated : {}),
+        owner_user_id: userId,
+      }
+    }
     const account = ownerAccounts.value.find((item) => item.id === userId)
     ownerLabels[shop.id] = account ? `${account.first_name || ''} ${account.last_name || ''}`.trim() || account.email : account?.email || 'Selected account'
     toasts.push(`${ownerLabels[shop.id]} is now owner of ${shop.name}.`)

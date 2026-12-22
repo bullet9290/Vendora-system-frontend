@@ -42,11 +42,47 @@ export const useAuth = defineStore('auth', {
     name: (s) => (s.user ? `${s.user.first_name} ${s.user.last_name}`.trim() : ''),
   },
   actions: {
+    async resolveMembership() {
+      if (!this.user || this.isSuperAdmin) return
+      const tenantStore = useTenant()
+      try {
+        let shops = []
+        try {
+          shops = rows(await api.auth.myTenants()).filter((item) => item.is_active !== false)
+          if (shops.length) {
+            tenantStore.items = shops
+            tenantStore.loaded = true
+          }
+        } catch { /* Fall back to /tenants when /users/me/tenants is unavailable. */ }
+        if (!shops.length) shops = await tenantStore.load(true)
+        const memberships = await Promise.all(shops.map(async (shop) => {
+          let role = shop.tenant_role || shop.membership_role || shop.user_role || shop.role ||
+            (shop.owner_user_id === this.user.id || shop.owner_id === this.user.id ? 'owner' : null)
+          if (!role) {
+            try {
+              const members = rows(await api.tenants.members(shop.id))
+              role = members.find((member) => member.user_id === this.user.id && member.is_active !== false)?.role || null
+            } catch { /* Not every shop member can view the team directory. */ }
+          }
+          return { shop, role: roleName(role) }
+        }))
+        const managed = memberships.filter(({ role }) => ['owner', 'admin', 'staff'].includes(role))
+        const preferredId = tokens.tenantId || tenantStore.activeId
+        const selected = (preferredId && managed.find(({ shop }) => shop.id === preferredId)) ||
+          managed.find(({ role }) => role === 'owner') ||
+          managed[0]
+        if (selected) {
+          if (!tenantContext.storefront) tenantStore.setActive(selected.shop.id)
+          this.tenantRole = selected.role
+        }
+      } catch { /* A customer without shop memberships still signs in to the storefront. */ }
+    },
     async restore() {
       if (tokens.access) {
         try {
           this.user = await api.auth.me()
           this.tenantRole = this.user?.tenant_role || null
+          if (!this.tenantRole && !this.isSuperAdmin) await this.resolveMembership()
         } catch (e) { if (e.status === 401) tokens.clear() }
       }
       this.ready = true
@@ -64,37 +100,7 @@ export const useAuth = defineStore('auth', {
       this.user = await api.auth.me()
       this.tenantRole = this.user?.tenant_role || t.user?.tenant_role || null
       if (tokens.tenantId && !this.isSuperAdmin) useTenant().activeId = tokens.tenantId
-      if (!tokens.tenantId && !this.isSuperAdmin) {
-        const tenantStore = useTenant()
-        try {
-          let shops = []
-          try {
-            shops = rows(await api.auth.myTenants()).filter((item) => item.is_active !== false)
-            if (shops.length) {
-              tenantStore.items = shops
-              tenantStore.loaded = true
-            }
-          } catch { /* Fall back to /tenants when /users/me/tenants is unavailable. */ }
-          if (!shops.length) shops = await tenantStore.load(true)
-          const memberships = await Promise.all(shops.map(async (shop) => {
-            let role = shop.tenant_role || shop.membership_role || shop.user_role ||
-              (shop.owner_user_id === this.user.id || shop.owner_id === this.user.id ? 'owner' : null)
-            if (!role) {
-              try {
-                const members = rows(await api.tenants.members(shop.id))
-                role = members.find((member) => member.user_id === this.user.id)?.role || null
-              } catch { /* Not every shop member can view the team directory. */ }
-            }
-            return { shop, role: roleName(role) }
-          }))
-          const managed = memberships.filter(({ role }) => ['owner', 'admin', 'staff'].includes(role))
-          const selected = managed.find(({ role }) => role === 'owner') || managed[0]
-          if (selected) {
-            tenantStore.setActive(selected.shop.id)
-            this.tenantRole = selected.role
-          }
-        } catch { /* A customer without shop memberships still signs in to the storefront. */ }
-      }
+      if (!tokens.tenantId && !this.isSuperAdmin) await this.resolveMembership()
       const cart = useCart()
       if (this.isSuperAdmin) {
         // Platform admins enter the independent console, not a tenant basket.
