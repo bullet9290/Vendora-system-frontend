@@ -67,7 +67,15 @@ export const useAuth = defineStore('auth', {
       if (!tokens.tenantId && !this.isSuperAdmin) {
         const tenantStore = useTenant()
         try {
-          const shops = await tenantStore.load(true)
+          let shops = []
+          try {
+            shops = rows(await api.auth.myTenants()).filter((item) => item.is_active !== false)
+            if (shops.length) {
+              tenantStore.items = shops
+              tenantStore.loaded = true
+            }
+          } catch { /* Fall back to /tenants when /users/me/tenants is unavailable. */ }
+          if (!shops.length) shops = await tenantStore.load(true)
           const memberships = await Promise.all(shops.map(async (shop) => {
             let role = shop.tenant_role || shop.membership_role || shop.user_role ||
               (shop.owner_user_id === this.user.id || shop.owner_id === this.user.id ? 'owner' : null)

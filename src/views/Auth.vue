@@ -72,7 +72,7 @@ async function submit() {
         tenant_id: requestedTenantId || null,
       })
       storage.write('counter_after_auth', null)
-      router.push(auth.isSuperAdmin ? '/system/super-admin' : next || (auth.isStaff ? '/dashboard' : '/shop'))
+      router.push(auth.isSuperAdmin ? '/system/super-admin' : next || (auth.isStaff ? '/dashboard' : '/'))
     } else if (mode === 'register') {
       const next = safeNext(route.query.next)
       if (next) storage.write('counter_after_auth', next)
@@ -160,7 +160,7 @@ async function resend() {
             </template>
             <router-link v-else :to="{ path: '/login', query: nextQuery }">Back to sign in</router-link>
             <router-link v-if="mode === 'forgot'" :to="{ path: '/reset-password', query: nextQuery }">I already have a code</router-link>
-            <router-link :to="homePath" class="auth-browse">{{ isStorefrontAuth ? 'Back to the shop' : 'Visit Counter home' }} ?</router-link>
+            <router-link :to="homePath" class="auth-browse">{{ isStorefrontAuth ? 'Back to the shop' : 'Visit Counter home' }} →</router-link>
           </nav>
         </form>
         <p class="auth-main-foot"><router-link :to="homePath">{{ isStorefrontAuth ? `Return to ${brandName}` : 'Return to the shop' }}</router-link></p>

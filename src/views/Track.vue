@@ -41,7 +41,8 @@ async function verifyPayment() {
   } finally { verifyingPayment.value = false }
 }
 onMounted(async () => {
-  const reference = typeof route.query.reference === 'string' ? route.query.reference.trim() : ''
+  const rawRef = typeof route.query.reference === 'string' ? route.query.reference : typeof route.query.trxref === 'string' ? route.query.trxref : ''
+  const reference = rawRef.trim()
   if (!reference) return
   by.value = 'payment'
   value.value = reference

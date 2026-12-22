@@ -24,7 +24,7 @@ export const stockOf = (p) => p?.quantity ?? p?.stock_quantity ?? p?.stock ?? 0
 export const priceOf = (p) => Number(p?.selling_price ?? p?.unit_price ?? p?.price ?? 0)
 const apiBase = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 export const imageOf = (p) => {
-  const image = p?.image_thumbnail || p?.thumbnail_url || p?.image_url || p?.image || null
+  const image = p?.image_thumbnail || p?.thumbnail_url || p?.image_url || p?.image || p?.avatar_thumbnail || p?.avatar_url || null
   if (typeof image !== 'string' || !/^\/?media\//i.test(image)) return image
   return `${apiBase}/${image.replace(/^\/+/, '')}`
 }

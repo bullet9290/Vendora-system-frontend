@@ -20,7 +20,7 @@ const list = usePaged(products.list, () => ({ category_id: category.value, is_ac
 
 const saved = (k, fallback) => { try { return JSON.parse(storage.read(k)) ?? fallback } catch { return fallback } }
 // The basket survives a page reload; shifts are remembered because the API has no "current shift" lookup.
-const stateKey = computed(() => `${tokens.tenantId || 'shop'}:${auth.user.id}`)
+const stateKey = computed(() => `${tokens.tenantId || 'shop'}:${auth.user?.id || 'anon'}`)
 const basket = ref(saved(`basket:${stateKey.value}`, []))
 const shift = ref(saved(`shift:${stateKey.value}`, null))
 watch(basket, (v) => storage.write(`basket:${stateKey.value}`, JSON.stringify(v)), { deep: true })

@@ -25,7 +25,7 @@ const action = ref('')
 
 const fields = computed(() => [
   { key: 'name', label: 'Product name', required: true, wide: true },
-  { key: 'sku', label: 'SKU', required: true },
+  { key: 'sku', label: 'SKU' },
   { key: 'barcode', label: 'Barcode' },
   { key: 'category_id', label: 'Category', type: 'select', required: true, options: cats.value.map((c) => ({ value: c.id, label: c.name })), hint: cats.value.length ? '' : 'Create a category first.' },
   { key: 'reorder_level', label: 'Warn me when stock falls to', type: 'number', min: 0, step: 1 },
@@ -110,7 +110,7 @@ const stockForms = computed(() => ({
   receive: { title: 'Add or remove stock', success: 'Stock updated', fields: [
     { key: 'transaction_type', label: 'What happened?', type: 'select', required: true, default: 'addition', options: [{ value: 'addition', label: 'Stock arrived' }, { value: 'removal', label: 'Damaged, lost or removed' }, { value: 'return', label: 'Customer return' }, { value: 'adjustment', label: 'Correction' }, { value: 'sale', label: 'Sold outside the system' }] },
     { key: 'quantity', label: 'How many units', type: 'number', min: 1, step: 1, required: true },
-  ], save: (m) => m.transaction_type === 'addition'
+  ], save: (m) => m.transaction_type === 'addition' && (selected.value.barcode || selected.value.sku)
     ? products.receiveStock(selected.value.barcode || selected.value.sku, m.quantity)
     : products.addTransaction({ ...m, product_id: selected.value.id }) },
   count: { title: 'Record a stock count', success: 'Count recorded', fields: [

@@ -52,7 +52,7 @@ const adminTabs = [
   { id: 'users', label: 'Users' }, { id: 'payments', label: 'Paystack' },
   { id: 'activity', label: 'System & logs' },
 ]
-const tabIcons = { overview: '◫', shops: '▤', users: '♙', payments: '$', activity: '◷' }
+const tabIcons = { overview: '◫', shops: '▤', requests: '✉', users: '♙', payments: '$', activity: '◷' }
 const activeTabLabel = computed(() => adminTabs.find((tab) => tab.id === activeTab.value)?.label || 'Overview')
 const activeCount = computed(() => shops.value.filter((shop) => shop.is_active !== false).length)
 const inactiveCount = computed(() => shops.value.length - activeCount.value)
@@ -71,7 +71,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const shopResult = await tenants.list()
+    const [shopResult] = await Promise.all([tenants.list(), loadAccounts()])
     shops.value = rows(shopResult).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
     await Promise.all(shops.value.map(async (shop) => {
       const owner = shop.owner || shop.owner_user || null
@@ -95,7 +95,6 @@ async function load() {
     loadedAt.value = new Date()
   } catch (e) { error.value = e.message }
   finally { loading.value = false }
-  void loadAccounts()
   void checkSystem()
 }
 

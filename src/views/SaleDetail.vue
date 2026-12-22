@@ -42,7 +42,7 @@ const forms = computed(() => ({
       { key: 'provider', label: 'Pay with', type: 'select', required: true, default: 'paystack', options: [{ value: 'paystack', label: 'Paystack' }, { value: 'stripe', label: 'Stripe' }, ...(auth.isStaff ? [{ value: 'manual', label: 'Record manually' }] : [])] },
       { key: 'currency', label: 'Currency', required: true },
     ],
-    save: async (m) => follow(await payments.initiate({ sale_id: id, ...m, idempotency_key: `${id}:${m.provider}:${paid.value.length}` })) },
+    save: async (m) => follow(await payments.initiate(clean({ sale_id: id, ...m, customer_email: sale.value?.customer?.email || auth.user?.email, idempotency_key: `${id}:${m.provider}:${paid.value.length}` }))) },
   delivery: { title: 'Update delivery', success: 'Delivery updated', initial: delivery.value || {},
     fields: [
       { key: 'status', label: 'Delivery status', type: 'select', empty: 'Leave unchanged', options: options(DELIVERY_STATUS) },

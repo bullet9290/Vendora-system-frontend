@@ -121,7 +121,7 @@ async function send(method, path, { query, body, form, headers = {}, noAuth, ten
   if (body !== undefined) h['Content-Type'] = 'application/json'
   const anonymousStorefrontRequest = !!(tenantContext.storefront && tokens.access && tokens.tenantId !== tenantContext.storefront.id)
   if (!noAuth && !anonymousStorefrontRequest && tokens.access) h.Authorization = `Bearer ${tokens.access}`
-  const tenantScoped = /^\/(inventory|discount|cart|sales|payments|notifications)(\/|$)/.test(path)
+  const tenantScoped = /^\/(inventory|discount|cart|sales|payments|notifications)(\/|$)|^\/tenants\/[^/]+\/storefront(\/|$)/.test(path)
   const requestTenantId = tenantId || tenantContext.requestId
   if (tenantScoped && !noAuth && !path.startsWith('/payments/webhooks/') && requestTenantId) {
     h['X-Tenant-ID'] = requestTenantId

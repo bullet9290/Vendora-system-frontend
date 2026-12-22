@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import FormModal from '../components/FormModal.vue'
 import { auth as authApi, users } from '../api'
 import { useAuth, useToasts } from '../store'
+import { imageOf } from '../utils'
 
 const auth = useAuth()
 const toasts = useToasts()
@@ -35,7 +36,7 @@ async function remove() {
   <div class="page-head"><h1>Your account</h1></div>
   <section class="panel detail">
     <label class="thumb upload round">
-      <img v-if="u.profile?.avatar_thumbnail || u.profile?.avatar_url" :src="u.profile.avatar_thumbnail || u.profile.avatar_url" alt="" />
+      <img v-if="imageOf(u.profile)" :src="imageOf(u.profile)" alt="" />
       <span v-else>Add photo</span>
       <input type="file" accept="image/*" aria-label="Upload your photo" @change="avatar" />
     </label>
