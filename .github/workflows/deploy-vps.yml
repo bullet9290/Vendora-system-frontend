@@ -35,6 +35,19 @@ jobs:
           mkdir -p .deploy-tmp
           tar -czf .deploy-tmp/release.tar.gz --exclude=.git --exclude=node_modules --exclude=dist --exclude='.env*' --exclude=.deploy-tmp .
 
+      - name: Check VPS deployment secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USERNAME: ${{ secrets.VPS_USERNAME }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+        run: |
+          for name in VPS_HOST VPS_USERNAME VPS_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=Missing deployment secret::$name is unavailable. Add it as a repository Actions secret, or attach the GitHub Environment that contains it to this job."
+              exit 1
+            fi
+          done
+
       - name: Copy release to VPS
         uses: appleboy/scp-action@v1.0.0
         with:
@@ -44,6 +57,7 @@ jobs:
           port: ${{ vars.VPS_PORT || '22' }}
           source: .deploy-tmp/release.tar.gz
           target: /tmp/
+          strip_components: 1
           overwrite: true
 
       - name: Deploy on VPS
