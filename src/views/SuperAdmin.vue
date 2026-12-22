@@ -73,12 +73,24 @@ async function load() {
   try {
     const shopResult = await tenants.list()
     shops.value = rows(shopResult).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    for (const shop of shops.value) {
+    await Promise.all(shops.value.map(async (shop) => {
       const owner = shop.owner || shop.owner_user || null
-      const label = owner?.name || [owner?.first_name, owner?.last_name].filter(Boolean).join(' ') || owner?.email || shop.owner_name || shop.owner_email
+      let ownerUserId = owner?.id || owner?.user_id || shop.owner_user_id || shop.owner_id
+      let label = owner?.name || [owner?.first_name, owner?.last_name].filter(Boolean).join(' ') || owner?.email || shop.owner_name || shop.owner_email
+      if (!ownerUserId || !label) {
+        try {
+          const members = rows(await tenants.members(shop.id))
+          const persistedOwner = members.find((member) => String(member.role).toLowerCase() === 'owner' && member.is_active !== false)
+          ownerUserId = ownerUserId || persistedOwner?.user_id || persistedOwner?.user?.id
+          const memberUser = persistedOwner?.user
+          label = label || memberUser?.name || [memberUser?.first_name, memberUser?.last_name].filter(Boolean).join(' ') || memberUser?.email
+        } catch { /* The admin owner summary fields above remain usable when membership listing is restricted. */ }
+      }
+      const account = ownerUserId ? accounts.value.find((item) => item.id === ownerUserId) : null
+      label = label || (account ? [account.first_name, account.last_name].filter(Boolean).join(' ') || account.email : '')
       if (label) ownerLabels[shop.id] = label
       else delete ownerLabels[shop.id]
-    }
+    }))
     if (!paymentTenantId.value && shops.value.length) paymentTenantId.value = shops.value[0].id
     loadedAt.value = new Date()
   } catch (e) { error.value = e.message }
