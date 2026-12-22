@@ -42,19 +42,31 @@ export const useAuth = defineStore('auth', {
     name: (s) => (s.user ? `${s.user.first_name} ${s.user.last_name}`.trim() : ''),
   },
   actions: {
-    async resolveMembership() {
+    async resolveMembership(seedMemberships = []) {
       if (!this.user || this.isSuperAdmin) return
       const tenantStore = useTenant()
+      const normalizeShop = (item) => ({
+        ...item,
+        id: item.id || item.tenant_id,
+        membership_role: item.membership_role || item.tenant_role || item.user_role || item.role || null,
+      })
       try {
-        let shops = []
-        try {
-          shops = rows(await api.auth.myTenants()).filter((item) => item.is_active !== false)
-          if (shops.length) {
-            tenantStore.items = shops
-            tenantStore.loaded = true
-          }
-        } catch { /* Fall back to /tenants when /users/me/tenants is unavailable. */ }
-        if (!shops.length) shops = await tenantStore.load(true)
+        const inline = [...(seedMemberships || []), ...(this.user?.tenant_memberships || [])]
+          .map(normalizeShop)
+          .filter((item) => item.id && item.is_active !== false)
+        let shops = inline
+        if (!shops.length) {
+          try {
+            shops = rows(await api.auth.myTenants())
+              .map(normalizeShop)
+              .filter((item) => item.id && item.is_active !== false)
+          } catch { /* Fall back to /tenants when /users/me/tenants is unavailable. */ }
+        }
+        if (shops.length && !tenantStore.items.length) {
+          tenantStore.items = shops
+          tenantStore.loaded = true
+        }
+        if (!shops.length) shops = (await tenantStore.load(true)).map(normalizeShop)
         const memberships = await Promise.all(shops.map(async (shop) => {
           let role = shop.tenant_role || shop.membership_role || shop.user_role || shop.role ||
             (shop.owner_user_id === this.user.id || shop.owner_id === this.user.id ? 'owner' : null)
@@ -82,7 +94,9 @@ export const useAuth = defineStore('auth', {
         try {
           this.user = await api.auth.me()
           this.tenantRole = this.user?.tenant_role || null
-          if (!this.tenantRole && !this.isSuperAdmin) await this.resolveMembership()
+          if (!this.isSuperAdmin && (!this.tenantRole || !useTenant().activeId)) {
+            await this.resolveMembership()
+          }
         } catch (e) { if (e.status === 401) tokens.clear() }
       }
       this.ready = true
@@ -98,9 +112,11 @@ export const useAuth = defineStore('auth', {
       tokens.set({ ...t, tenant_id: t.tenant_id ?? requestedTenantId ?? null })
       if (t.tenant_id) tenantContext.set(t.tenant_id)
       this.user = await api.auth.me()
-      this.tenantRole = this.user?.tenant_role || t.user?.tenant_role || null
-      if (tokens.tenantId && !this.isSuperAdmin) useTenant().activeId = tokens.tenantId
-      if (!tokens.tenantId && !this.isSuperAdmin) await this.resolveMembership()
+      this.tenantRole = t.tenant_role || this.user?.tenant_role || t.user?.tenant_role || null
+      if (tokens.tenantId && !this.isSuperAdmin) useTenant().setActive(tokens.tenantId)
+      if (!this.isSuperAdmin && (!this.tenantRole || !useTenant().activeId)) {
+        await this.resolveMembership(t.tenant_memberships)
+      }
       const cart = useCart()
       if (this.isSuperAdmin) {
         // Platform admins enter the independent console, not a tenant basket.
