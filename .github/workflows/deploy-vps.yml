@@ -39,7 +39,6 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           password: ${{ secrets.VPS_PASSWORD }}
-          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
           port: ${{ vars.VPS_PORT || '22' }}
           source: release.tar.gz
           target: /tmp/
@@ -54,7 +53,6 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           password: ${{ secrets.VPS_PASSWORD }}
-          fingerprint: ${{ secrets.VPS_FINGERPRINT }}
           port: ${{ vars.VPS_PORT || '22' }}
           envs: APP_DIR,ARCHIVE_NAME
           script: |

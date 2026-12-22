@@ -50,7 +50,6 @@ Add these GitHub repository **Actions secrets**:
 | `VPS_HOST` | VPS IP address or SSH hostname |
 | `VPS_USERNAME` | Non-root deployment account |
 | `VPS_PASSWORD` | That account's SSH password |
-| `VPS_FINGERPRINT` | SSH host-key fingerprint in `SHA256:...` form |
 
 Optional repository **Actions variables**:
 
@@ -78,10 +77,6 @@ WEB_PORT=8080
 The workflow leaves this VPS `.env` file in place during deployments. Run the first deploy by pushing
 to `main` or selecting **Run workflow**. Check the workflow log and `docker compose ps` on the VPS.
 Use GitHub environment protection rules if production pushes should require review.
-
-Read the VPS host fingerprint from a trusted console session with
-`sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`, then save the full `SHA256:...`
-value as `VPS_FINGERPRINT`. The workflow verifies this fingerprint before transferring the release.
 
 This workflow accepts password-based SSH because the VPS account uses a password. Protect
 `VPS_PASSWORD` as a GitHub Actions secret, use a dedicated non-root account with only the access it
