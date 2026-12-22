@@ -74,8 +74,12 @@ API_UPSTREAM=https://vendora.sbpafrica.group
 WEB_PORT=8080
 ```
 
-The workflow leaves this VPS `.env` file in place during deployments. Run the first deploy by pushing
-to `main` or selecting **Run workflow**. Check the workflow log and `docker compose ps` on the VPS.
+The workflow leaves this VPS `.env` file in place during deployments. If the frontend container is
+not already running, it scans from `WEB_PORT` (default `8080`) for the next free loopback port and
+saves the choice in `.env`; the workflow log prints the selected port. Point the TLS reverse proxy
+to that port if it selected a value other than `8080`. Later deployments reuse the saved port. Run
+the first deploy by pushing to `main` or selecting **Run workflow**. Check the workflow log and
+`docker compose ps` on the VPS.
 Use GitHub environment protection rules if production pushes should require review.
 
 This workflow accepts password-based SSH because the VPS account uses a password. Protect

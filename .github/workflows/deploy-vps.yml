@@ -83,5 +83,35 @@ jobs:
             tar -xzf "/tmp/$ARCHIVE_NAME" -C "$APP_DIR"
             rm -f "/tmp/$ARCHIVE_NAME"
             cd "$APP_DIR"
+            if [ -z "$(docker compose ps -q frontend)" ]; then
+              start_port="$(awk -F= '$1 == "WEB_PORT" { gsub(/\r/, "", $2); port=$2 } END { print port }' .env 2>/dev/null || true)"
+              case "$start_port" in ''|*[!0-9]*) start_port=8080 ;; esac
+              web_port="$(python3 - "$start_port" <<'PY'
+            import socket
+            import sys
+
+            first = int(sys.argv[1])
+            for port in range(first, min(first + 100, 65536)):
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                    try:
+                        sock.bind(("127.0.0.1", port))
+                    except OSError:
+                        continue
+                    print(port)
+                    break
+            PY
+            )"
+              if [ -z "$web_port" ]; then
+                echo "No free loopback port found in the range $start_port-$((start_port + 99))."
+                exit 1
+              fi
+              touch .env
+              sed -i 's/\r$//' .env
+              sed -i '/^WEB_PORT=/d' .env
+              printf 'WEB_PORT=%s\n' "$web_port" >> .env
+              echo "Selected frontend port: $web_port"
+            else
+              echo "Keeping the existing frontend port from $APP_DIR/.env."
+            fi
             docker compose up -d --build --remove-orphans
             docker compose ps
