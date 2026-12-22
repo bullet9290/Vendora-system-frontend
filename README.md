@@ -43,7 +43,7 @@ Keep Docker's frontend port private; don't open port 8080 publicly when using th
 from the Actions tab. It transfers a source archive over SSH, builds the Docker image on the VPS,
 and runs `docker compose up`. No VPS credential is committed to the repository.
 
-Add these GitHub repository **Actions secrets**:
+Add these **environment secrets** under the GitHub `production` environment:
 
 | Secret | Value |
 | --- | --- |
@@ -51,7 +51,7 @@ Add these GitHub repository **Actions secrets**:
 | `VPS_USERNAME` | Non-root deployment account |
 | `VPS_PASSWORD` | That account's SSH password |
 
-Optional repository **Actions variables**:
+Optional **environment variables** under `production`:
 
 | Variable | Default | Value |
 | --- | --- | --- |
