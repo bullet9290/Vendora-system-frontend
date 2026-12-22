@@ -154,3 +154,7 @@ render consistently across devices. Uploaded logo and hero image files remain br
 public image URLs for those assets. Hero presets, image URL, overlay tint and opacity, plus footer
 phone, location, Instagram, Facebook, TikTok and WhatsApp settings are persisted with the
 storefront configuration endpoint.
+# Installable PWA
+
+The frontend can be installed as a standalone app on supported browsers. It registers `public/sw.js` on HTTPS (and localhost during development), precaches the app shell and icons, and serves the cached shell when the network is unavailable. API requests are deliberately never cached, so shop data and account details are not stored by the service worker.
+After deployment, use the browser's install option (for example, **Install app** in Chrome or **Add to Home Screen** in iOS Safari). Live shop data, checkout, POS actions, and sign-in still require a backend connection.

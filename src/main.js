@@ -112,3 +112,11 @@ setSignedOutHandler(() => {
 app.use(router)
 await router.isReady()
 app.mount('#app')
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
+      console.warn('PWA service worker registration failed.', error)
+    })
+  }, { once: true })
+}
