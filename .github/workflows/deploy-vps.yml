@@ -74,6 +74,11 @@ jobs:
           envs: APP_DIR,ARCHIVE_NAME
           script: |
             set -eu
+            APP_DIR="$(printf '%s' "$APP_DIR" | tr -d '\r\n')"
+            if [ -z "$APP_DIR" ]; then
+              echo "VPS_APP_DIR is empty after removing line breaks. Check the production environment variable."
+              exit 1
+            fi
             mkdir -p "$APP_DIR"
             tar -xzf "/tmp/$ARCHIVE_NAME" -C "$APP_DIR"
             rm -f "/tmp/$ARCHIVE_NAME"
