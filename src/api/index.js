@@ -39,11 +39,17 @@ export const tenants = {
       return await request('PUT', `/admin/tenants/${id(tenantId)}/owner`, { body: { user_id: userId } })
     } catch (error) {
       if (error.status !== 404) throw error
-      const response = await get(`/tenants/${id(tenantId)}/members`)
-      const members = Array.isArray(response) ? response : (response?.items || response?.results || response?.members || [])
-      const member = members.find((item) => item.user_id === userId)
-      if (member) return patch(`/tenants/${id(tenantId)}/members/${id(userId)}`, { role: 'owner', is_active: true })
-      return post(`/tenants/${id(tenantId)}/members`, { user_id: userId, role: 'owner' })
+      try {
+        return await patch(`/tenants/${id(tenantId)}/members/${id(userId)}`, { role: 'owner', is_active: true })
+      } catch (memberError) {
+        if (memberError.status !== 404) throw memberError
+        try {
+          return await post(`/tenants/${id(tenantId)}/members`, { user_id: userId, role: 'owner' })
+        } catch (addError) {
+          if (addError.status !== 409) throw addError
+          return patch(`/tenants/${id(tenantId)}/members/${id(userId)}`, { role: 'owner', is_active: true })
+        }
+      }
     }
   },
   requestShop: (body) => post('/tenants/requests', body),
