@@ -3,7 +3,7 @@
     <p class="eyebrow">404 · PAGE NOT FOUND</p>
     <h1>This page isn’t here.</h1>
     <p class="muted">The address may be incorrect, or the page may have moved.</p>
-    <router-link class="btn" to="/">Go to Counter home</router-link>
+    <router-link class="btn" to="/">Go to Vendora home</router-link>
   </main>
 </template>
 

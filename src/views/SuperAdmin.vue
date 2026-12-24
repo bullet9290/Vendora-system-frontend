@@ -334,7 +334,7 @@ onMounted(load)
 <template>
   <div class="platform-portal">
     <aside class="platform-sidebar">
-      <router-link to="/system/super-admin" class="platform-brand"><span class="platform-brand-mark">C</span><span>CounterSell<small>PLATFORM CONSOLE</small></span></router-link>
+      <router-link to="/system/super-admin" class="platform-brand"><img class="platform-brand-mark-image" src="/icons/vendora-mark.svg" alt="" /><span>Vendora<small>PLATFORM CONSOLE</small></span></router-link>
       <p class="platform-nav-label">PLATFORM</p>
       <button v-for="tab in adminTabs" :key="tab.id" class="platform-nav-link" :class="{ active: activeTab === tab.id }" @click="setTab(tab.id)"><span>{{ tabIcons[tab.id] }}</span>{{ tab.label }}</button>
       <div class="platform-sidebar-bottom">
@@ -419,6 +419,7 @@ onMounted(load)
 .platform-sidebar{position:sticky;top:0;grid-column:1;grid-row:1;display:flex;height:100vh;flex-direction:column;padding:1.4rem 1rem;border-right:1px solid var(--platform-line);background:#fff}
 .platform-brand{display:flex;align-items:center;gap:.7rem;padding:.15rem .45rem 2.2rem;color:var(--platform-ink);font-weight:800;text-decoration:none}
 .platform-brand-mark{display:grid;width:2.35rem;height:2.35rem;place-items:center;border-radius:12px;background:#a8405b;color:#fff;font:800 1.1rem Georgia}
+.platform-brand-mark-image{display:block;width:2.35rem;height:2.35rem;object-fit:contain}
 .platform-brand small,.platform-identity small{display:block;margin-top:.2rem;color:var(--platform-muted);font-size:.58rem;font-weight:700;letter-spacing:.11em}
 .platform-nav-label,.platform-portal .eyebrow{margin:0 0 .6rem;color:#a39da9;font-size:.6rem;font-weight:800;letter-spacing:.14em}
 .platform-nav-link{display:flex;width:100%;align-items:center;gap:.7rem;margin:.15rem 0;padding:.7rem .75rem;border:0;border-radius:9px;background:transparent;color:#67616e;font:inherit;font-size:.78rem;text-align:left;cursor:pointer}

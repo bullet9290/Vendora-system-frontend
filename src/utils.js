@@ -4,7 +4,7 @@ export const currency = ref(import.meta.env.VITE_CURRENCY || 'GHS')
 export const setCurrency = (value) => {
   if (typeof value === 'string' && /^[A-Z]{3}$/.test(value)) currency.value = value
 }
-export const shopName = import.meta.env.VITE_SHOP_NAME || 'Counter'
+export const shopName = import.meta.env.VITE_SHOP_NAME || 'Vendora'
 export const money = (v) => {
   if (v === undefined || v === null || v === '') return '—'
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.value }).format(Number(v)) } catch { return `${currency.value} ${Number(v).toFixed(2)}` }

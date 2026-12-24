@@ -46,7 +46,7 @@ const groups = computed(() => auth.isStaff ? [
   { title: 'Manage', links: [['/workspaces', 'Workspaces', '▧'], ['/products', 'Products', '▦'], ['/categories', 'Categories', '◈'], ['/discounts', 'Discounts', '%'], ['/team', 'Team', '♧'], ['/settings/payments', 'Payments', '◎']] },
   { title: 'System', links: [['/system/health', 'System health', '◉']] },
   { title: 'Customer experience', links: [[storefrontPath(tenant.active?.slug || tenant.storefront?.slug), 'Online shop', '⌂'], ['/create-shop', 'Request a shop', '+']] },
-] : [{ title: 'Discover', links: [['/', 'Counter home', '⌂'], ['/create-shop', 'Request a shop', '+']] }])
+] : [{ title: 'Discover', links: [['/', 'Vendora home', '⌂'], ['/create-shop', 'Request a shop', '+']] }])
 const pageTitle = computed(() => route.path === '/settings/storefront' ? 'Storefront appearance' : groups.value.flatMap((group) => group.links).find(([to]) => route.path === to)?.[1] ||
   ({ '/cart': 'Basket', '/notifications': 'Notifications', '/account': 'Account', '/settings/payments': 'Payment settings' }[route.path]) ||
   (route.path.startsWith('/sales/') ? 'Sale details' : 'Your account'))

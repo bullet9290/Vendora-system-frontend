@@ -7,7 +7,7 @@ const tenant = useTenant()
 </script>
 
 <template>
-  <main class="not-found"><p class="eyebrow">SHOP NOT FOUND</p><h1>This shop isn’t available.</h1><p class="muted">{{ tenant.storefrontError || `We could not find a shop at /s/${route.query.slug || ''}.` }}</p><router-link class="btn" to="/">Go to Counter home</router-link></main>
+  <main class="not-found"><p class="eyebrow">SHOP NOT FOUND</p><h1>This shop isn’t available.</h1><p class="muted">{{ tenant.storefrontError || `We could not find a shop at /s/${route.query.slug || ''}.` }}</p><router-link class="btn" to="/">Go to Vendora home</router-link></main>
 </template>
 
 <style scoped>
