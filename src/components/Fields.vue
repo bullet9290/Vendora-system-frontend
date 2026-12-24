@@ -22,9 +22,9 @@ const uid = useId()
           <option v-else value="" disabled>Choose…</option>
           <option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
-        <textarea v-else-if="f.type === 'textarea'" :id="uid + f.key" v-model="model[f.key]" rows="3" :required="f.required" />
+        <textarea v-else-if="f.type === 'textarea'" :id="uid + f.key" v-model="model[f.key]" rows="3" :required="f.required" :maxlength="f.maxlength" />
         <input v-else-if="f.type === 'file'" :id="uid + f.key" type="file" :accept="f.accept || 'image/*'" :required="f.required" @change="model[f.key] = $event.target.files?.[0] || null" />
-        <input v-else :id="uid + f.key" v-model="model[f.key]" :type="f.type || 'text'" :required="f.required" :min="f.min" :step="f.step" :minlength="f.minlength" :autocomplete="f.autocomplete" />
+        <input v-else :id="uid + f.key" v-model="model[f.key]" :type="f.type || 'text'" :required="f.required" :min="f.min" :step="f.step" :minlength="f.minlength" :maxlength="f.maxlength" :autocomplete="f.autocomplete" />
       </template>
       <small v-if="f.hint" class="muted">{{ f.hint }}</small>
       <small v-if="errors[f.key]" class="error-text">{{ errors[f.key] }}</small>

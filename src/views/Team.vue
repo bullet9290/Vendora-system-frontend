@@ -71,7 +71,10 @@ const forms = computed(() => {
       { key: 'channel', label: 'Send by', type: 'select', required: true, default: 'in_app', options: options(['in_app', 'email', 'both']) },
     ], save: (m) => notifications.send(clean({ ...m, user_id: u.id, send_email_to: m.channel === 'in_app' ? '' : u.email })) },
     role: { title: 'New role', success: 'Role created', fields: [...simple, { key: 'permission_ids', label: 'What this role can do', type: 'checks', options: perms.value.map((p) => ({ value: p.id, label: p.name })) }], save: (m) => users.createRole(clean(m)) },
-    permission: { title: 'New permission', success: 'Permission created', fields: simple, save: (m) => users.createPermission(clean(m)) },
+    permission: { title: 'New permission', success: 'Permission created', fields: [
+      { key: 'name', label: 'Permission name', required: true, wide: true, maxlength: 80, hint: 'Use a clear action name, for example: View inventory.' },
+      { key: 'description', label: 'What this permission allows', type: 'textarea', maxlength: 240, wide: true, hint: 'Explain exactly which action this permission grants.' },
+    ], save: (m) => users.createPermission(clean(m)) },
     addMember: { title: 'Add shop member', submitLabel: 'Add member', success: 'Member added', fields: [
       { key: 'user_id', label: 'Existing account', type: 'select', required: true, options: availableAccounts.value },
       { key: 'role', label: 'Shop role', type: 'select', required: true, default: 'staff', options: options(memberRoles) },
