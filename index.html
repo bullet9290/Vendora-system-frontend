@@ -8,17 +8,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="/icons/vendora-mark.svg" />
+    <link rel="apple-touch-icon" href="/icons/vendora-mark.svg" />
     <meta name="description" content="Shop everyday favourites, browse collections, and manage your online basket." />
-    <title>Counter | Shop online</title>
+    <title>Vendora | Shop and POS</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="app">
       <div class="boot-screen" role="status" aria-live="polite">
-        <span class="boot-mark">C</span>
+        <img class="boot-mark" src="/icons/vendora-mark.svg" alt="" />
         <span>Opening your shop…</span>
       </div>
     </div>
@@ -26,7 +26,7 @@
       html, body, #app { min-height: 100%; margin: 0; }
       body { min-height: 100vh; background: #fffaf8; }
       .boot-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: .7rem; color: #66575c; font: 500 14px system-ui, sans-serif; }
-      .boot-mark { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: 50%; background: #bd4f69; color: white; font-weight: 800; }
+      .boot-mark { display: block; width: 2rem; height: 2rem; object-fit: contain; }
     </style>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -8,7 +8,7 @@ const menuOpen = ref(false)
   <div class="platform">
     <header class="platform-header">
       <router-link to="/" class="platform-brand" aria-label="Counter home">
-        <span class="platform-mark">C</span><span>counter<small>SELL BEAUTIFULLY</small></span>
+        <img class="platform-mark-image" src="/icons/vendora-mark.svg" alt="" /><span>Vendora<small>SHOP & POS</small></span>
       </router-link>
       <button class="platform-menu" type="button" :aria-expanded="menuOpen" aria-label="Toggle navigation" @click="menuOpen = !menuOpen">☰</button>
       <nav class="platform-nav" :class="{ open: menuOpen }">
@@ -31,15 +31,11 @@ const menuOpen = ref(false)
           </div>
           <div class="platform-proof"><span aria-hidden="true">✦</span> A beautiful storefront, ready for your business.</div>
         </div>
-        <div class="platform-hero-art" aria-label="Preview of a personalized online shop">
+        <div class="platform-hero-art" aria-label="Vendora ecommerce and point of sale">
           <span class="platform-orbit orbit-one"></span><span class="platform-orbit orbit-two"></span>
-          <div class="platform-preview">
-            <div class="preview-top"><span class="preview-dot"></span><span>YOUR BRAND</span><span class="preview-menu">•••</span></div>
-            <div class="preview-image"><span class="preview-sun"></span><span class="preview-vase"></span><span class="preview-tag">YOUR SHOP<br /><strong>YOUR STYLE</strong></span></div>
-            <div class="preview-bottom"><span><strong>Products to checkout</strong><small>Online shop and point of sale</small></span><span class="preview-arrow">↗</span></div>
-          </div>
-          <div class="platform-float-card float-link"><span class="float-icon">↗</span><span><small>YOUR SHOP LINK</small><strong>counter.shop/your-store</strong></span></div>
-          <div class="platform-float-card float-orders"><span class="orders-icon">✓</span><span><small>READY TO GROW</small><strong>Products to checkout</strong></span></div>
+          <div class="platform-preview image-preview"><img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=85" alt="Shop owner processing a point of sale payment" /><div class="preview-top"><span class="preview-dot"></span><span>VENDORA POS</span><span class="preview-menu">•••</span></div><div class="preview-bottom"><span><strong>Sales, made simple</strong><small>Storefront and point of sale</small></span><span class="preview-arrow">↗</span></div></div>
+          <div class="platform-float-card float-link"><img src="https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=320&q=80" alt="" /><span><small>ONLINE ORDERS</small><strong>Every channel in sync</strong></span></div>
+          <div class="platform-float-card float-orders"><img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=320&q=80" alt="" /><span><small>YOUR CATALOG</small><strong>Products ready to sell</strong></span></div>
           <span class="platform-art-flower" aria-hidden="true">✿</span>
         </div>
       </section>
@@ -59,12 +55,15 @@ const menuOpen = ref(false)
       </section>
     </main>
 
-    <footer class="platform-footer"><router-link to="/" class="platform-brand"><span class="platform-mark">C</span><span>counter<small>SELL BEAUTIFULLY</small></span></router-link><span>Made for the people building something of their own.</span><router-link to="/create-shop">Request a shop <span aria-hidden="true">→</span></router-link></footer>
+    <footer class="platform-footer"><router-link to="/" class="platform-brand"><img class="platform-mark-image" src="/icons/vendora-mark.svg" alt="" /><span>Vendora<small>SHOP & POS</small></span></router-link><span>Made for the people building something of their own.</span><router-link to="/create-shop">Request a shop <span aria-hidden="true">→</span></router-link></footer>
   </div>
 </template>
 
 <style scoped>
-.platform { --ink:#33262c; --muted:#796b70; --rose:#b74e68; --line:#f0e2e2; min-height:100vh; overflow:hidden; background:#fffaf8; color:var(--ink); }
+.platform { --ink:#271044; --muted:#716881; --rose:#7415ee; --line:#eadcf8; min-height:100vh; overflow:hidden; background:linear-gradient(145deg,#fffaff,#f8f2ff 55%,#fff); color:var(--ink); }
+.platform-mark-image { width:2.5rem;height:2.5rem;object-fit:contain }
+.image-preview { height:20rem; }.image-preview>img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover }.image-preview::after { position:absolute;inset:0;background:linear-gradient(180deg,#23083a55,transparent 42%,#23083acc);content:'' }.image-preview .preview-top,.image-preview .preview-bottom { position:absolute;z-index:1;right:1rem;left:1rem;color:white }.image-preview .preview-top { top:1rem }.image-preview .preview-bottom { bottom:1rem }.image-preview .preview-bottom small { color:#ffffffc9 }
+.float-link img,.float-orders img { width:2.6rem;height:2.6rem;object-fit:cover;border-radius:8px }
 .platform-header { position:relative; z-index:5; display:flex; align-items:center; justify-content:space-between; width:min(76rem,calc(100% - 3rem)); min-height:5.1rem; margin:auto; border-bottom:1px solid rgba(231,214,214,.7); }
 .platform-brand { display:inline-flex; align-items:center; gap:.65rem; color:var(--ink); font:750 1.15rem/1 var(--display); text-decoration:none; letter-spacing:-.04em; }
 .platform-brand small { display:block; margin-top:.28rem; color:#a18c91; font:700 .48rem/1 'Figtree',sans-serif; letter-spacing:.18em; }
