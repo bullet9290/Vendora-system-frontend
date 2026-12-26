@@ -35,6 +35,7 @@ const routes = [
   { path: '/system/health', component: () => import('./views/Health.vue'), meta: { staff: true } },
   { path: '/sell', component: () => import('./views/Sell.vue'), meta: { staff: true } },
   { path: '/products', component: () => import('./views/Products.vue'), meta: { staff: true } },
+  { path: '/services', component: () => import('./views/Services.vue'), meta: { staff: true } },
   { path: '/categories', component: () => import('./views/Categories.vue'), meta: { staff: true } },
   { path: '/sales', component: () => import('./views/Sales.vue'), meta: { staff: true } },
   { path: '/sales/:id', component: () => import('./views/SaleDetail.vue'), meta: { staff: true } },

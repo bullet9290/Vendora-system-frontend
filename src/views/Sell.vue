@@ -6,7 +6,7 @@ import Pager from '../components/Pager.vue'
 import FormModal from '../components/FormModal.vue'
 import Modal from '../components/Modal.vue'
 import Fields from '../components/Fields.vue'
-import { products, categories, sales, discounts, users } from '../api'
+import { products, services, categories, sales, discounts, users } from '../api'
 import { storage, tokens } from '../api/client'
 import { useAuth, useToasts } from '../store'
 import { usePaged, rows, money, round, priceOf, stockOf, label, when, clean, saleTotal, receiptOf, deliveryFields, PAY_METHODS } from '../utils'
@@ -14,9 +14,16 @@ import { usePaged, rows, money, round, priceOf, stockOf, label, when, clean, sal
 const auth = useAuth()
 const toasts = useToasts()
 const category = ref('')
+const catalogMode = ref('products')
 const cats = ref([])
 const tags = ref([])
 const list = usePaged(products.list, () => ({ category_id: category.value, is_active: true }), 24)
+const serviceList = usePaged(services.list, () => ({ category_id: category.value, is_active: true }), 24)
+const activeList = computed(() => (catalogMode.value === 'services' ? serviceList : list))
+const catalogSearch = computed({
+  get: () => activeList.value.search.value,
+  set: (v) => { activeList.value.search.value = v },
+})
 
 const saved = (k, fallback) => { try { return JSON.parse(storage.read(k)) ?? fallback } catch { return fallback } }
 // The basket survives a page reload; shifts are remembered because the API has no "current shift" lookup.
@@ -50,16 +57,21 @@ const quickCash = computed(() => [...new Set([total.value, ...[5, 10, 20, 50, 10
 watch([subtotal, () => form.discount_code], () => { discount.amount = 0; discount.message = ''; discount.ok = false })
 
 function add(p) {
-  const line = basket.value.find((l) => l.product_id === p.id)
+  const line = basket.value.find((l) => l.product_id === p.id && l.item_type !== 'service')
   const stock = stockOf(p)
   if ((line?.quantity || 0) >= stock) return toasts.push(`Only ${stock} of ${p.name} in stock.`, 'error')
   if (line) line.quantity++
-  else basket.value.push({ product_id: p.id, category_id: p.category_id, name: p.name, price: priceOf(p), quantity: 1, stock })
+  else basket.value.push({ item_type: 'product', product_id: p.id, category_id: p.category_id, name: p.name, price: priceOf(p), quantity: 1, stock })
+}
+function addService(s) {
+  const line = basket.value.find((l) => l.service_id === s.id && l.item_type === 'service')
+  if (line) line.quantity++
+  else basket.value.push({ item_type: 'service', service_id: s.id, category_id: s.category_id, name: s.name, price: priceOf(s), quantity: 1, stock: null })
 }
 function setQty(line, q) {
   const n = Math.floor(Number(q))
   if (n < 1) basket.value = basket.value.filter((l) => l !== line)
-  else line.quantity = Math.min(n, line.stock)
+  else line.quantity = line.stock != null ? Math.min(n, line.stock) : n
 }
 function reset() {
   basket.value = []
@@ -127,7 +139,9 @@ async function complete() {
       discount_code: discount.ok ? form.discount_code.trim() : '',
       notes: form.notes,
       tag_ids: form.tag_ids,
-      items: basket.value.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
+      items: basket.value.map((l) => (l.item_type === 'service'
+        ? { service_id: l.service_id, quantity: l.quantity }
+        : { product_id: l.product_id, quantity: l.quantity })),
       delivery: form.deliver ? clean(delivery) : null,
     })
     const fingerprint = JSON.stringify(saleBody)
@@ -187,17 +201,37 @@ onMounted(async () => {
 
   <div class="pos">
     <section>
-      <form class="toolbar" @submit.prevent="lookup">
-        <input ref="scan" v-model="list.search.value" type="search" class="grow big-input" placeholder="Search by name, or scan a barcode and press Enter" aria-label="Search or scan" />
+      <div class="tabs" style="margin-bottom:.75rem">
+        <button :class="{ on: catalogMode === 'products' }" @click="catalogMode = 'products'">Products</button>
+        <button :class="{ on: catalogMode === 'services' }" @click="catalogMode = 'services'">Services</button>
+      </div>
+      <form class="toolbar" @submit.prevent="catalogMode === 'products' && lookup()">
+        <input ref="scan" v-model="catalogSearch" type="search" class="grow big-input" :placeholder="catalogMode === 'services' ? 'Search services by name' : 'Search by name, or scan a barcode and press Enter'" aria-label="Search or scan" />
       </form>
       <div class="chips">
         <button :class="{ on: !category }" @click="category = ''">All</button>
         <button v-for="c in cats" :key="c.id" :class="{ on: category === c.id }" @click="category = c.id">{{ c.name }}</button>
       </div>
-      <State :loading="list.loading.value" :error="list.error.value" :empty="!list.items.value.length" empty-text="No products match. Try another name or category." @retry="list.load">
-        <div class="grid"><ProductTile v-for="p in list.items.value" :key="p.id" :product="p" action="Add to sale" @pick="add" /></div>
-      </State>
-      <Pager :list="list" />
+      <template v-if="catalogMode === 'products'">
+        <State :loading="list.loading.value" :error="list.error.value" :empty="!list.items.value.length" empty-text="No products match. Try another name or category." @retry="list.load">
+          <div class="grid"><ProductTile v-for="p in list.items.value" :key="p.id" :product="p" action="Add to sale" @pick="add" /></div>
+        </State>
+        <Pager :list="list" />
+      </template>
+      <template v-else>
+        <State :loading="serviceList.loading.value" :error="serviceList.error.value" :empty="!serviceList.items.value.length" empty-text="No services match. Try another name or category." @retry="serviceList.load">
+          <div class="grid">
+            <button v-for="s in serviceList.items.value" :key="s.id" class="tile" @click="addService(s)">
+              <span class="thumb"><span aria-hidden="true">{{ s.name?.slice(0, 2) }}</span></span>
+              <span class="tile-name">{{ s.name }}</span>
+              <strong>{{ money(priceOf(s)) }}</strong>
+              <small>{{ s.duration_minutes ? `${s.duration_minutes} min` : 'Service' }}</small>
+              <span class="tile-action">Add to sale</span>
+            </button>
+          </div>
+        </State>
+        <Pager :list="serviceList" />
+      </template>
     </section>
 
     <aside id="receipt" class="till" aria-label="Current sale">
@@ -206,12 +240,12 @@ onMounted(async () => {
       <p v-if="!basket.length" class="muted empty-receipt">Tap a product or scan a barcode to begin.</p>
       <form v-else @submit.prevent="complete">
         <ul class="lines">
-          <li v-for="l in basket" :key="l.product_id">
-            <span class="grow">{{ l.name }}<small class="muted">{{ money(l.price) }} each</small></span>
+          <li v-for="l in basket" :key="`${l.item_type || 'product'}:${l.service_id || l.product_id}`">
+            <span class="grow">{{ l.name }}<small class="muted">{{ money(l.price) }} each{{ l.item_type === 'service' ? ' · Service' : '' }}</small></span>
             <span class="stepper">
               <button type="button" :aria-label="`One fewer ${l.name}`" @click="setQty(l, l.quantity - 1)">−</button>
               <input :value="l.quantity" type="number" min="0" :aria-label="`Quantity of ${l.name}`" @change="setQty(l, $event.target.value)" />
-              <button type="button" :aria-label="`One more ${l.name}`" :disabled="l.quantity >= l.stock" @click="setQty(l, l.quantity + 1)">+</button>
+              <button type="button" :aria-label="`One more ${l.name}`" :disabled="l.stock != null && l.quantity >= l.stock" @click="setQty(l, l.quantity + 1)">+</button>
             </span>
             <strong>{{ money(l.price * l.quantity) }}</strong>
           </li>

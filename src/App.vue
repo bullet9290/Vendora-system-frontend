@@ -43,7 +43,7 @@ watch(() => storefrontConfig.value.currency, (value) => setCurrency(value), { im
 const initials = computed(() => `${auth.user?.first_name?.[0] || ''}${auth.user?.last_name?.[0] || ''}`.toUpperCase())
 const groups = computed(() => auth.isStaff ? [
   { title: 'Workspace', links: [['/dashboard', 'Overview', '◫'], ['/sell', 'New sale', '+'], ['/sales', 'Sales', '↗']] },
-  { title: 'Manage', links: [['/workspaces', 'Workspaces', '▧'], ['/products', 'Products', '▦'], ['/categories', 'Categories', '◈'], ['/discounts', 'Discounts', '%'], ['/team', 'Team', '♧'], ['/settings/payments', 'Payments', '◎']] },
+  { title: 'Manage', links: [['/workspaces', 'Workspaces', '▧'], ['/products', 'Products', '▦'], ['/services', 'Services', '✦'], ['/categories', 'Categories', '◈'], ['/discounts', 'Discounts', '%'], ['/team', 'Team', '♧'], ['/settings/payments', 'Payments', '◎']] },
   { title: 'System', links: [['/system/health', 'System health', '◉']] },
   { title: 'Customer experience', links: [[storefrontPath(tenant.active?.slug || tenant.storefront?.slug), 'Online shop', '⌂'], ['/create-shop', 'Request a shop', '+']] },
 ] : [{ title: 'Discover', links: [['/', 'Vendora home', '⌂'], ['/create-shop', 'Request a shop', '+']] }])

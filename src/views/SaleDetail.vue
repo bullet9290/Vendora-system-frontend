@@ -78,7 +78,7 @@ const print = () => window.print()
         <p class="row between"><span>{{ when(sale.created_at) }}</span><span class="badge" :data-status="sale.status">{{ label(sale.status) }}</span></p>
         <ul class="lines">
           <li v-for="(i, n) in items" :key="i.id || n">
-            <span class="grow">{{ i.product_name || i.name || i.product?.name || 'Item' }}<small class="muted">{{ i.quantity }} × {{ money(i.unit_price ?? i.price) }}</small></span>
+            <span class="grow">{{ i.product_name || i.name || i.product?.name || 'Item' }}<small class="muted">{{ i.quantity }} × {{ money(i.unit_price ?? i.price) }}{{ i.item_type === 'service' ? ' · Service' : '' }}</small></span>
             <strong>{{ money(i.line_total ?? i.total ?? (i.unit_price ?? i.price) * i.quantity) }}</strong>
           </li>
         </ul>

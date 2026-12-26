@@ -101,6 +101,14 @@ export const products = {
   addAudit: (b) => post('/inventory/audits', b),
 }
 
+export const services = {
+  list: (q) => get('/services', q),
+  get: (s) => get(`/services/${id(s)}`),
+  create: (b) => post('/services', b),
+  update: (s, b) => patch(`/services/${id(s)}`, b),
+  remove: (s) => del(`/services/${id(s)}`),
+}
+
 export const discounts = {
   validate: (b) => post('/discount/validate', b),
   byCode: (c) => get(`/discount/code/${id(c)}`),
