@@ -71,7 +71,10 @@ async function save() {
     saveStorefrontConfig(tenantId, savedConfig)
     if (tenant.activeId === tenantId) Object.assign(config, storefrontConfigForTenant(tenant.items[index] || { id: tenantId, ...savedConfig }))
     toasts.push(`Storefront appearance saved for ${tenant.items.find((item) => item.id === tenantId)?.name || 'this shop'}.`)
-  } catch (e) { error.value = e.message }
+  } catch (e) {
+    error.value = e.message
+    toasts.push(e.message, 'error')
+  }
   finally { saving.value = false }
 }
 
@@ -148,7 +151,7 @@ function handleLogoImage(event) {
           <label class="appearance-field"><span>Store logo URL</span><input v-model="config.logoUrl" type="text" inputmode="url" placeholder="https://example.com/logo.png" /><small>A public URL syncs across devices.</small></label>
           <label class="appearance-field"><span>Upload a shop logo</span><input type="file" accept="image/*" @change="handleLogoImage" /><small>Uploaded logos are saved for this shop in this browser. Maximum 512 KB.</small></label>
           <p v-if="logoImageError" class="hero-image-error" role="alert">{{ logoImageError }}</p>
-          <button v-if="config.logoUrl" type="button" class="btn ghost hero-clear-image" @click="config.logoUrl = ''">Remove shop logo</button>
+          <button v-if="config.logoUrl" type="button" class="btn ghost hero-clear-image" @click="config.logoUrl = ''; pendingLogoFile = null">Remove shop logo</button>
           <label class="appearance-field"><span>Store currency</span><input v-model="config.currency" maxlength="3" minlength="3" placeholder="GHS" /></label>
           <label class="appearance-field"><span>Store locale</span><input v-model="config.locale" maxlength="16" minlength="2" placeholder="en-GH" /></label>
           <div><p class="eyebrow">HOME PAGE COPY</p><h2>Welcome customers</h2></div>
@@ -162,7 +165,7 @@ function handleLogoImage(event) {
           <label class="appearance-field"><span>Background image URL</span><input v-model="config.heroBackgroundImage" type="url" placeholder="https://example.com/hero.jpg" /><small>Use a public image URL, or select an image file below.</small></label>
           <label class="appearance-field"><span>Upload background image</span><input type="file" accept="image/*" @change="handleHeroImage" /><small>Uploaded images are saved in this browser. Maximum 1.5 MB.</small></label>
           <p v-if="heroImageError" class="hero-image-error" role="alert">{{ heroImageError }}</p>
-          <button v-if="config.heroBackgroundImage" type="button" class="btn ghost hero-clear-image" @click="config.heroBackgroundImage = ''">Remove background image</button>
+          <button v-if="config.heroBackgroundImage" type="button" class="btn ghost hero-clear-image" @click="config.heroBackgroundImage = ''; pendingHeroFile = null">Remove background image</button>
           <label class="appearance-field"><span>Image overlay color</span><small>Adjusts the tint layered above your background image.</small><span class="color-control"><input v-model="config.heroOverlayColor" type="color" aria-label="Hero image overlay color" /><code>{{ config.heroOverlayColor }}</code></span></label>
           <label class="appearance-field"><span>Overlay transparency: {{ config.heroOverlayOpacity }}%</span><input v-model.number="config.heroOverlayOpacity" type="range" min="0" max="90" step="1" /></label>
           <div><p class="eyebrow">CALL TO ACTION</p><h2>Button style</h2></div>

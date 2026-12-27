@@ -115,45 +115,68 @@ export function storefrontConfigForTenant(tenant) {
   }
 }
 
+const apiBase = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
+const toBackendMediaUrl = (url) => {
+  if (!url || typeof url !== 'string' || url.startsWith('data:')) return null
+  const trimmed = url.trim()
+  if (!trimmed) return null
+  if (apiBase && trimmed.startsWith(`${apiBase}/media/`)) return trimmed.slice(apiBase.length)
+  return trimmed
+}
+const hexOr = (val, fallback) => (/^#[0-9A-Fa-f]{6}$/.test(String(val || '')) ? String(val) : fallback)
+const strOrNull = (val, max) => {
+  if (val == null) return null
+  const s = String(val).trim()
+  return s ? s.slice(0, max) : null
+}
+
 export function tenantThemePayload(config) {
+  const layout = ['editorial', 'marketplace'].includes(config.layout) ? config.layout : 'editorial'
+  const template = ['bloom', 'sunrise', 'botanical', 'coastal', 'lavender'].includes(config.heroBackgroundTemplate) ? config.heroBackgroundTemplate : 'bloom'
+  const buttonShape = ['rounded', 'pill', 'square'].includes(config.buttonShape) ? config.buttonShape : 'rounded'
+  const cols = [2, 3, 4, 5].includes(Number(config.catalogColumns)) ? Number(config.catalogColumns) : 4
+  const currency = String(config.currency || '').trim().toUpperCase()
+  const locale = String(config.locale || '').trim()
+  const font = String(config.font || '').trim()
+
   return {
-    storefront_layout: config.layout || 'editorial',
-    storefront_logo_url: config.logoUrl?.startsWith('data:') ? null : (config.logoUrl || null),
-    theme_primary_color: config.accent,
-    theme_secondary_color: config.secondary,
-    theme_accent_color: config.accent,
-    theme_background_color: config.background,
-    theme_text_color: config.text,
-    theme_font_family: config.font,
-    storefront_currency: config.currency,
-    storefront_locale: config.locale,
-    storefront_announcement: config.announcement,
-    storefront_hero_eyebrow: config.heroEyebrow,
-    storefront_hero_title: config.heroTitle,
-    storefront_hero_emphasis: config.heroEmphasis,
-    storefront_hero_description: config.heroDescription,
-    storefront_hero_background_template: config.heroBackgroundTemplate,
-    storefront_hero_background_image_url: config.heroBackgroundImage?.startsWith('data:') ? null : (config.heroBackgroundImage || null),
-    storefront_hero_overlay_color: config.heroOverlayColor,
-    storefront_hero_overlay_opacity: Number(config.heroOverlayOpacity),
-    storefront_button_text: config.buttonText,
-    storefront_button_shape: config.buttonShape,
-    storefront_footer_tagline: config.footerTagline,
-    storefront_footer_note: config.footerNote,
-    storefront_footer_phone: config.footerPhone || null,
-    storefront_footer_location: config.footerLocation || null,
-    storefront_footer_instagram_url: config.footerInstagram || null,
-    storefront_footer_facebook_url: config.footerFacebook || null,
-    storefront_footer_tiktok_url: config.footerTikTok || null,
-    storefront_footer_whatsapp_url: config.footerWhatsApp || null,
-    storefront_catalog_eyebrow: config.catalogEyebrow,
-    storefront_catalog_title: config.catalogTitle,
-    storefront_catalog_subtitle: config.catalogSubtitle,
-    storefront_catalog_background_color: config.catalogBackground,
-    storefront_product_card_background_color: config.productCardBackground,
-    storefront_product_card_radius: Number(config.productCardRadius),
-    storefront_catalog_columns: Number(config.catalogColumns),
-    storefront_footer_background_color: config.footerBackground,
+    storefront_layout: layout,
+    storefront_logo_url: toBackendMediaUrl(config.logoUrl),
+    theme_primary_color: hexOr(config.accent, defaultStorefrontConfig.accent),
+    theme_secondary_color: hexOr(config.secondary, defaultStorefrontConfig.secondary),
+    theme_accent_color: hexOr(config.accent, defaultStorefrontConfig.accent),
+    theme_background_color: hexOr(config.background, defaultStorefrontConfig.background),
+    theme_text_color: hexOr(config.text, defaultStorefrontConfig.text),
+    theme_font_family: (font || defaultStorefrontConfig.font).slice(0, 40),
+    storefront_currency: /^[A-Z]{3}$/.test(currency) ? currency : defaultStorefrontConfig.currency,
+    storefront_locale: (locale.length >= 2 ? locale : defaultStorefrontConfig.locale).slice(0, 16),
+    storefront_announcement: strOrNull(config.announcement, 120),
+    storefront_hero_eyebrow: strOrNull(config.heroEyebrow, 48),
+    storefront_hero_title: strOrNull(config.heroTitle, 60),
+    storefront_hero_emphasis: strOrNull(config.heroEmphasis, 60),
+    storefront_hero_description: strOrNull(config.heroDescription, 220),
+    storefront_hero_background_template: template,
+    storefront_hero_background_image_url: toBackendMediaUrl(config.heroBackgroundImage),
+    storefront_hero_overlay_color: hexOr(config.heroOverlayColor, defaultStorefrontConfig.heroOverlayColor),
+    storefront_hero_overlay_opacity: Math.min(90, Math.max(0, Math.round(Number(config.heroOverlayOpacity ?? 24)))),
+    storefront_button_text: strOrNull(config.buttonText, 32),
+    storefront_button_shape: buttonShape,
+    storefront_footer_tagline: strOrNull(config.footerTagline, 90),
+    storefront_footer_note: strOrNull(config.footerNote, 90),
+    storefront_footer_phone: strOrNull(config.footerPhone, 32),
+    storefront_footer_location: strOrNull(config.footerLocation, 160),
+    storefront_footer_instagram_url: strOrNull(config.footerInstagram, 300),
+    storefront_footer_facebook_url: strOrNull(config.footerFacebook, 300),
+    storefront_footer_tiktok_url: strOrNull(config.footerTikTok, 300),
+    storefront_footer_whatsapp_url: strOrNull(config.footerWhatsApp, 300),
+    storefront_catalog_eyebrow: strOrNull(config.catalogEyebrow, 48),
+    storefront_catalog_title: strOrNull(config.catalogTitle, 60),
+    storefront_catalog_subtitle: strOrNull(config.catalogSubtitle, 120),
+    storefront_catalog_background_color: hexOr(config.catalogBackground, defaultStorefrontConfig.catalogBackground),
+    storefront_product_card_background_color: hexOr(config.productCardBackground, defaultStorefrontConfig.productCardBackground),
+    storefront_product_card_radius: Math.min(28, Math.max(0, Math.round(Number(config.productCardRadius ?? 13)))),
+    storefront_catalog_columns: cols,
+    storefront_footer_background_color: hexOr(config.footerBackground, defaultStorefrontConfig.footerBackground),
   }
 }
 
