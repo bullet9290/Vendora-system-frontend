@@ -7,7 +7,7 @@ import FormModal from '../components/FormModal.vue'
 import Modal from '../components/Modal.vue'
 import Fields from '../components/Fields.vue'
 import { products, services, categories, sales, discounts, users } from '../api'
-import { storage, tokens } from '../api/client'
+import { storage, tokens, tenantContext } from '../api/client'
 import { useAuth, useToasts } from '../store'
 import { usePaged, rows, money, round, priceOf, stockOf, label, when, clean, saleTotal, receiptOf, deliveryFields, PAY_METHODS, localDateKey, summarizeDailyServices } from '../utils'
 
@@ -27,7 +27,7 @@ const catalogSearch = computed({
 
 const saved = (k, fallback) => { try { return JSON.parse(storage.read(k)) ?? fallback } catch { return fallback } }
 // The basket survives a page reload; shifts are remembered because the API has no "current shift" lookup.
-const stateKey = computed(() => `${tokens.tenantId || 'shop'}:${auth.user?.id || 'anon'}`)
+const stateKey = computed(() => `${tenantContext.requestId || tokens.tenantId || 'shop'}:${auth.user?.id || 'anon'}`)
 const basket = ref(saved(`basket:${stateKey.value}`, []))
 const shift = ref(saved(`shift:${stateKey.value}`, null))
 watch(basket, (v) => storage.write(`basket:${stateKey.value}`, JSON.stringify(v)), { deep: true })
@@ -116,7 +116,9 @@ async function applyDiscount() {
       code: form.discount_code.trim(),
       channel: 'pos',
       subtotal: subtotal.value,
-      items: basket.value.map((l) => ({ product_id: l.product_id, category_id: l.category_id || null, line_total: round(l.price * l.quantity) })),
+      items: basket.value.map((l) => (l.item_type === 'service'
+        ? { service_id: l.service_id, category_id: l.category_id || null, line_total: round(l.price * l.quantity) }
+        : { product_id: l.product_id, category_id: l.category_id || null, line_total: round(l.price * l.quantity) })),
     })
     const amount = Number(r?.discount_amount ?? r?.amount ?? 0)
     discount.ok = r?.valid ?? r?.is_valid ?? true
@@ -167,6 +169,7 @@ async function complete() {
     finished.value = { sale, change: changeDue, total: saleTotal(sale) ?? total.value }
     reset()
     list.load()
+    serviceList.load()
   } catch (e) {
     toasts.push(e.message, 'error')
   } finally {
