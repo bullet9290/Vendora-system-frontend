@@ -9,7 +9,7 @@ import Fields from '../components/Fields.vue'
 import { products, services, categories, sales, discounts, users } from '../api'
 import { storage, tokens } from '../api/client'
 import { useAuth, useToasts } from '../store'
-import { usePaged, rows, money, round, priceOf, stockOf, label, when, clean, saleTotal, receiptOf, deliveryFields, PAY_METHODS } from '../utils'
+import { usePaged, rows, money, round, priceOf, stockOf, label, when, clean, saleTotal, receiptOf, deliveryFields, PAY_METHODS, localDateKey, summarizeDailyServices } from '../utils'
 
 const auth = useAuth()
 const toasts = useToasts()
@@ -42,6 +42,17 @@ const finished = ref(null)
 const pendingSaleAttempt = ref(null)
 const shiftModal = ref('')
 const report = ref(null)
+const serviceReportModal = ref(false)
+const serviceReportLoading = ref(false)
+const todaySales = ref([])
+const todayServicesSummary = computed(() => summarizeDailyServices(todaySales.value, localDateKey()))
+async function openServiceReport() {
+  serviceReportModal.value = true
+  serviceReportLoading.value = true
+  try { todaySales.value = rows(await sales.list({ page_size: 100 })) }
+  catch { todaySales.value = [] }
+  finally { serviceReportLoading.value = false }
+}
 const tagModal = ref(false)
 const scan = ref()
 const customerQuery = ref('')
@@ -190,6 +201,7 @@ onMounted(async () => {
   <div class="page-head">
     <h1>Sell</h1>
     <div class="row">
+      <button class="btn ghost small" @click="openServiceReport">Today's services</button>
       <template v-if="shift">
         <span class="muted">Shift open since {{ when(shift.opened_at) }}</span>
         <button class="btn ghost small" @click="viewReport">Shift report</button>
@@ -319,5 +331,21 @@ onMounted(async () => {
     :fields="[{ key: 'name', label: 'Name', required: true, wide: true }, { key: 'description', label: 'Description', type: 'textarea' }]" />
   <Modal v-if="report" title="Shift report" @close="report = null">
     <dl class="facts"><template v-for="[k, v] in reportRows" :key="k"><dt>{{ label(k) }}</dt><dd>{{ v ?? '—' }}</dd></template></dl>
+  </Modal>
+  <Modal v-if="serviceReportModal" title="Today's services" @close="serviceReportModal = false">
+    <p v-if="serviceReportLoading" class="muted">Loading today's service sales…</p>
+    <template v-else>
+      <dl class="facts" style="margin-bottom:1rem">
+        <dt>Services made today</dt><dd>{{ todayServicesSummary.totalCount }}</dd>
+        <dt>Total money gained</dt><dd><strong>{{ money(todayServicesSummary.totalRevenue) }}</strong></dd>
+      </dl>
+      <ul v-if="todayServicesSummary.services.length" class="lines">
+        <li v-for="item in todayServicesSummary.services" :key="item.id">
+          <span class="grow"><strong>{{ item.name }}</strong><small class="muted">{{ item.quantity }} performed</small></span>
+          <strong>{{ money(item.revenue) }}</strong>
+        </li>
+      </ul>
+      <p v-else class="muted">No services sold today yet.</p>
+    </template>
   </Modal>
 </template>

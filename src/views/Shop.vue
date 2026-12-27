@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import ProductTile from '../components/ProductTile.vue'
+import MarketplaceShop from '../components/MarketplaceShop.vue'
 import State from '../components/State.vue'
 import Pager from '../components/Pager.vue'
 import { products, categories } from '../api'
@@ -41,7 +42,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="shop-home">
+  <MarketplaceShop v-if="storefrontConfig.layout === 'marketplace'" />
+  <div v-else class="shop-home">
     <section class="shop-hero" :class="heroTemplateClass">
       <div v-if="storefrontConfig.heroBackgroundImage" class="shop-hero-background-image" :style="heroImageStyle" aria-hidden="true"></div>
       <div v-if="storefrontConfig.heroBackgroundImage" class="shop-hero-image-overlay" :style="heroOverlayStyle" aria-hidden="true"></div>

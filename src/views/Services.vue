@@ -1,17 +1,30 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import State from '../components/State.vue'
 import Pager from '../components/Pager.vue'
 import FormModal from '../components/FormModal.vue'
-import { services, categories } from '../api'
+import { services, categories, sales } from '../api'
 import { useToasts } from '../store'
-import { usePaged, rows, money, clean } from '../utils'
+import { usePaged, rows, money, clean, localDateKey, summarizeDailyServices } from '../utils'
 
 const toasts = useToasts()
 const cats = ref([])
 const filter = reactive({ category_id: '', is_active: '' })
 const list = usePaged(services.list, () => ({ ...filter }))
 const editing = ref(null)
+const reportDate = ref(localDateKey())
+const dailySales = ref([])
+const reportLoading = ref(false)
+const dailySummary = computed(() => summarizeDailyServices(dailySales.value, reportDate.value))
+
+async function loadDailyReport() {
+  reportLoading.value = true
+  try {
+    dailySales.value = rows(await sales.list({ page_size: 100 }))
+  } catch { dailySales.value = [] }
+  finally { reportLoading.value = false }
+}
+watch(reportDate, loadDailyReport)
 
 const catName = (s) => s.category?.name || cats.value.find((c) => c.id === s.category_id)?.name || '—'
 
@@ -50,6 +63,7 @@ async function removeService(s) {
 }
 
 onMounted(async () => {
+  loadDailyReport()
   try { cats.value = rows(await categories.list({ page_size: 100 })) } catch { cats.value = [] }
 })
 </script>
@@ -59,6 +73,29 @@ onMounted(async () => {
     <div><h1>Services</h1><p class="muted">Manage bookable and billable services for your shop.</p></div>
     <button class="btn" @click="editing = {}">Add service</button>
   </div>
+  <section class="panel" style="margin-bottom:1rem">
+    <div class="row between" style="margin-bottom:.75rem">
+      <div>
+        <strong>Daily service performance</strong>
+        <small class="muted" style="display:block">Services performed and total money gained</small>
+      </div>
+      <div class="row">
+        <input v-model="reportDate" type="date" aria-label="Report date" />
+        <button class="btn ghost small" type="button" :disabled="reportLoading" @click="loadDailyReport">{{ reportLoading ? 'Refreshing…' : 'Refresh' }}</button>
+      </div>
+    </div>
+    <div class="row" style="gap:2rem;margin-bottom:.75rem">
+      <div><small class="muted">Services made</small><div style="font-size:1.35rem;font-weight:700">{{ dailySummary.totalCount }}</div></div>
+      <div><small class="muted">Total money gained</small><div style="font-size:1.35rem;font-weight:700">{{ money(dailySummary.totalRevenue) }}</div></div>
+    </div>
+    <ul v-if="dailySummary.services.length" class="lines">
+      <li v-for="item in dailySummary.services" :key="item.id">
+        <span class="grow"><strong>{{ item.name }}</strong><small class="muted">{{ item.quantity }} performed</small></span>
+        <strong>{{ money(item.revenue) }}</strong>
+      </li>
+    </ul>
+    <p v-else class="muted" style="margin:0">No services recorded on {{ reportDate }}.</p>
+  </section>
   <div class="toolbar">
     <input v-model="list.search.value" type="search" class="grow" placeholder="Search services" aria-label="Search services" />
     <select v-model="filter.category_id" aria-label="Category">

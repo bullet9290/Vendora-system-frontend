@@ -15,6 +15,9 @@ const cart = useCart()
 const toasts = useToasts()
 const cats = ref([])
 const list = usePaged(products.list, () => ({ is_active: true }), 24)
+if (typeof route.query.search === 'string' && route.query.search.trim()) {
+  list.search.value = route.query.search.trim()
+}
 const add = (product) => toasts.run(() => cart.add(product.id), `${product.name} added to your basket`)
 
 onMounted(async () => {

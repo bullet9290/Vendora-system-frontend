@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import State from '../components/State.vue'
 import { useTenant, useToasts } from '../store'
 import { tenants } from '../api'
-import { storefrontConfigForTenant, defaultStorefrontConfig, saveStorefrontConfig, tenantThemePayload } from '../storefrontConfig'
+import { storefrontConfigForTenant, defaultStorefrontConfig, marketplaceThemePreset, saveStorefrontConfig, tenantThemePayload } from '../storefrontConfig'
 import { storefrontPath } from '../storefront'
 
 const tenant = useTenant()
@@ -14,6 +14,8 @@ const error = ref('')
 const config = reactive({ ...defaultStorefrontConfig })
 const heroImageError = ref('')
 const logoImageError = ref('')
+const pendingLogoFile = ref(null)
+const pendingHeroFile = ref(null)
 const fontSearch = ref('')
 const fontPickerOpen = ref(false)
 const fontFamilies = [
@@ -53,7 +55,17 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    const updated = await tenants.updateStorefront(tenantId, tenantThemePayload(savedConfig))
+    let updated = await tenants.updateStorefront(tenantId, tenantThemePayload(savedConfig))
+    if (pendingLogoFile.value) {
+      const logoRes = await tenants.uploadLogo(tenantId, pendingLogoFile.value)
+      if (logoRes && typeof logoRes === 'object') updated = { ...(updated || {}), ...logoRes }
+      pendingLogoFile.value = null
+    }
+    if (pendingHeroFile.value) {
+      const heroRes = await tenants.uploadHeroImage(tenantId, pendingHeroFile.value)
+      if (heroRes && typeof heroRes === 'object') updated = { ...(updated || {}), ...heroRes }
+      pendingHeroFile.value = null
+    }
     const index = tenant.items.findIndex((item) => item.id === tenantId)
     if (index >= 0 && updated) tenant.items[index] = { ...tenant.items[index], ...updated }
     saveStorefrontConfig(tenantId, savedConfig)
@@ -64,6 +76,9 @@ async function save() {
 }
 
 function reset() { Object.assign(config, defaultStorefrontConfig) }
+function applyMarketplacePreset() {
+  Object.assign(config, { layout: 'marketplace', ...marketplaceThemePreset })
+}
 
 function handleHeroImage(event) {
   heroImageError.value = ''
@@ -79,6 +94,7 @@ function handleHeroImage(event) {
     event.target.value = ''
     return
   }
+  pendingHeroFile.value = file
   const reader = new FileReader()
   reader.onload = () => { config.heroBackgroundImage = String(reader.result || '') }
   reader.onerror = () => { heroImageError.value = 'The image could not be read.' }
@@ -99,6 +115,7 @@ function handleLogoImage(event) {
     event.target.value = ''
     return
   }
+  pendingLogoFile.value = file
   const reader = new FileReader()
   reader.onload = () => { config.logoUrl = String(reader.result || '') }
   reader.onerror = () => { logoImageError.value = 'The logo image could not be read.' }
@@ -112,6 +129,16 @@ function handleLogoImage(event) {
     <State :loading="loading" :error="error" :empty="!tenant.activeId" empty-text="No shop is selected." @retry="tenant.load(true)">
       <div class="appearance-layout">
         <form class="panel appearance-form" @submit.prevent="save">
+          <div><p class="eyebrow">STOREFRONT LAYOUT</p><h2>Choose a storefront style</h2></div>
+          <label class="appearance-field">
+            <span>Layout template</span>
+            <select v-model="config.layout">
+              <option value="editorial">Editorial Boutique (Classic)</option>
+              <option value="marketplace">Modern Marketplace (TechVerse)</option>
+            </select>
+            <small>Switch between the classic editorial boutique or the split-hero marketplace layout.</small>
+          </label>
+          <button v-if="config.layout === 'marketplace'" type="button" class="btn ghost hero-clear-image" @click="applyMarketplacePreset">Apply TechVerse color palette</button>
           <div><p class="eyebrow">BRAND COLORS</p><h2>Set your look</h2></div>
           <label class="appearance-field"><span>Accent color</span><small>Used for prominent buttons and highlights.</small><span class="color-control"><input v-model="config.accent" type="color" aria-label="Accent color" /><code>{{ config.accent }}</code></span></label>
           <label class="appearance-field"><span>Store background</span><small>Background behind your storefront home page.</small><span class="color-control"><input v-model="config.background" type="color" aria-label="Store background" /><code>{{ config.background }}</code></span></label>
@@ -164,7 +191,7 @@ function handleLogoImage(event) {
         </form>
 
         <section class="appearance-preview-wrap"><div class="appearance-preview-label"><span>LIVE PREVIEW</span><span>{{ tenant.active?.name || 'Your shop' }}</span></div>
-          <div class="appearance-preview" :style="previewStyle">
+          <div class="appearance-preview" :class="{ 'preview-marketplace': config.layout === 'marketplace' }" :style="previewStyle">
             <div class="preview-announcement">{{ config.announcement }}</div>
             <div class="preview-store-head"><span class="preview-logo">{{ tenant.active?.name?.slice(0, 1) || 'S' }}</span><strong>{{ tenant.active?.name || 'Your shop' }}</strong><span>Shop　Collections　Basket</span></div>
             <div class="preview-store-hero" :class="previewHeroClass"><div v-if="config.heroBackgroundImage" class="preview-hero-image" :style="previewHeroImageStyle"></div><div v-if="config.heroBackgroundImage" class="preview-hero-overlay" :style="previewHeroOverlayStyle"></div><div class="preview-hero-copy"><small>{{ config.heroEyebrow }}</small><h2>{{ config.heroTitle }} <em>{{ config.heroEmphasis }}</em></h2><p>{{ config.heroDescription }}</p><button type="button">{{ config.buttonText }}</button></div><div class="preview-art"><span></span><i></i></div></div>
@@ -184,6 +211,11 @@ function handleLogoImage(event) {
 .font-picker-field { position:relative }.font-picker { position:relative;display:flex }.font-picker>input { flex:1;min-width:0 }.font-picker-toggle { border:1px solid #e2d1d2;border-left:0;border-radius:0 8px 8px 0;background:#fff;color:#604c55;padding:0 .8rem;cursor:pointer }.font-picker-list { position:absolute;z-index:5;top:calc(100% + .25rem);left:0;right:0;max-height:18rem;overflow:auto;padding:.3rem;border:1px solid #e4dce9;border-radius:10px;background:#fff;box-shadow:0 16px 36px #24152a1c }.font-option { display:flex;width:100%;justify-content:space-between;align-items:center;gap:.8rem;padding:.55rem .65rem;border:0;border-radius:7px;background:white;color:#382b3c;text-align:left;font-size:1rem;cursor:pointer }.font-option:hover,.font-option.selected { background:#f5edff;color:#6413d9 }.font-option span { color:#8f8597;font:500 .65rem 'DM Sans',sans-serif }.font-empty { margin:0;padding:.8rem;color:#817587;font-size:.75rem }.font-current-preview { padding:.7rem;border:1px solid #eee6f3;border-radius:8px;background:#fcf9ff;color:#3b2d43;font-size:1.12rem }
 .preview-store-hero { position:relative; isolation:isolate; }
 .preview-store-hero.preview-hero-bloom { background:linear-gradient(110deg,#fff4f1,#ffe6e4 55%,#ffd8dc); }
+.preview-marketplace .preview-store-head { background:#fff; border-bottom-color:#e5e7eb; }
+.preview-marketplace .preview-store-hero { margin:.6rem; border-radius:10px; background:var(--preview-secondary); border:1px solid #e5e7eb; padding:1.2rem .9rem; }
+.preview-marketplace .preview-art { border-radius:12px; background:var(--preview-accent); }
+.preview-marketplace .preview-art span { width:55%; height:55%; border-radius:8px; background:#fff; box-shadow:0 4px 12px rgba(0,0,0,.15); }
+.preview-marketplace .preview-art i { top:8%; right:8%; width:22%; background:#fff; }
 .preview-store-hero.preview-hero-sunrise { background:linear-gradient(115deg,#fff3df,#ffd6bd 55%,#f4b8ad); }
 .preview-store-hero.preview-hero-botanical { background:linear-gradient(115deg,#f1f6e9,#d8e8ce 55%,#b7d4bb); }
 .preview-store-hero.preview-hero-coastal { background:linear-gradient(115deg,#eff9fb,#cce9ef 55%,#a8d2e2); }

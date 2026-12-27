@@ -30,6 +30,16 @@ export const tenants = {
   adminCreate: (body) => post('/admin/tenants', body),
   update: (tenantId, body) => patch(`/tenants/${id(tenantId)}`, body),
   updateStorefront: (tenantId, body) => request('PATCH', `/tenants/${id(tenantId)}/storefront`, { body, tenantId }),
+  uploadLogo: (tenantId, file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request('POST', `/tenants/${id(tenantId)}/storefront/logo`, { form, tenantId })
+  },
+  uploadHeroImage: (tenantId, file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request('POST', `/tenants/${id(tenantId)}/storefront/hero-image`, { form, tenantId })
+  },
   resolve: (slug) => request('GET', `/tenants/resolve/${id(slug)}`, { noAuth: true }),
   members: (tenantId) => get(`/tenants/${id(tenantId)}/members`),
   addMember: (tenantId, body) => post(`/tenants/${id(tenantId)}/members`, body),
@@ -170,6 +180,11 @@ export const notifications = {
 
 export const platformAdmin = {
   auditLogs: (query) => get('/admin/audit-logs', query),
+}
+
+export const newsletter = {
+  subscribe: (email) => post('/newsletter/subscribe', { email }, { noAuth: true }),
+  subscribers: (q) => get('/newsletter/subscribers', q),
 }
 
 export const health = () => get('/health')

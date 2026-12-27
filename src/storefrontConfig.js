@@ -1,4 +1,7 @@
+import { imageOf } from './utils'
+
 export const defaultStorefrontConfig = {
+  layout: 'editorial',
   accent: '#b74e68',
   background: '#fffaf8',
   announcement: 'A thoughtful collection for everyday living.',
@@ -36,6 +39,21 @@ export const defaultStorefrontConfig = {
   footerBackground: '#4b2d3a',
 }
 
+export const marketplaceThemePreset = {
+  accent: '#c81e2b',
+  background: '#f7f7f9',
+  secondary: '#ffffff',
+  text: '#111827',
+  font: 'Plus Jakarta Sans',
+  buttonText: 'Shop Now',
+  buttonShape: 'rounded',
+  catalogBackground: '#f3f4f6',
+  productCardBackground: '#ffffff',
+  productCardRadius: 12,
+  catalogColumns: 4,
+  footerBackground: '#ffffff',
+}
+
 const keyFor = (tenantId) => `storefront_config:${tenantId}`
 
 export function getStorefrontConfig(tenantId) {
@@ -53,13 +71,14 @@ export function storefrontConfigForTenant(tenant) {
   if (!tenant) return local
   return {
     ...local,
+    layout: tenant.storefront_layout || local.layout || 'editorial',
     accent: tenant.theme_accent_color || tenant.theme_primary_color || local.accent,
     background: tenant.theme_background_color || local.background,
     secondary: tenant.theme_secondary_color || local.secondary,
     text: tenant.theme_text_color || local.text,
     font: tenant.theme_font_family || local.font,
     logoUrl: Object.hasOwn(tenant, 'storefront_logo_url')
-      ? (tenant.storefront_logo_url || (local.logoUrl?.startsWith('data:') ? local.logoUrl : ''))
+      ? (imageOf({ image_url: tenant.storefront_logo_url }) || (local.logoUrl?.startsWith('data:') ? local.logoUrl : ''))
       : local.logoUrl,
     currency: tenant.storefront_currency || local.currency,
     locale: tenant.storefront_locale || local.locale,
@@ -71,7 +90,7 @@ export function storefrontConfigForTenant(tenant) {
     heroBackgroundTemplate: tenant.storefront_hero_background_template ?? local.heroBackgroundTemplate,
     // Uploaded data URLs stay browser-local; a backend URL takes precedence.
     heroBackgroundImage: Object.hasOwn(tenant, 'storefront_hero_background_image_url')
-      ? (tenant.storefront_hero_background_image_url || (local.heroBackgroundImage?.startsWith('data:') ? local.heroBackgroundImage : ''))
+      ? (imageOf({ image_url: tenant.storefront_hero_background_image_url }) || (local.heroBackgroundImage?.startsWith('data:') ? local.heroBackgroundImage : ''))
       : local.heroBackgroundImage,
     heroOverlayColor: tenant.storefront_hero_overlay_color ?? local.heroOverlayColor,
     heroOverlayOpacity: tenant.storefront_hero_overlay_opacity ?? local.heroOverlayOpacity,
@@ -98,6 +117,7 @@ export function storefrontConfigForTenant(tenant) {
 
 export function tenantThemePayload(config) {
   return {
+    storefront_layout: config.layout || 'editorial',
     storefront_logo_url: config.logoUrl?.startsWith('data:') ? null : (config.logoUrl || null),
     theme_primary_color: config.accent,
     theme_secondary_color: config.secondary,

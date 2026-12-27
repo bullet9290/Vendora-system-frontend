@@ -16,7 +16,12 @@ const tenant = useTenant()
 const toasts = useToasts()
 const menu = ref(false)
 const offline = ref(false)
+const mpHeaderSearch = ref('')
 const year = new Date().getFullYear()
+function submitMpSearch() {
+  const q = mpHeaderSearch.value.trim()
+  router.push(q ? { path: shopPath('/products'), query: { search: q } } : shopPath('/products'))
+}
 const currentSlug = computed(() => route.params.storeSlug || tenant.storefront?.slug || tenant.active?.slug || '')
 const shopPath = (suffix = '') => storefrontPath(currentSlug.value, suffix)
 const storefrontCustomer = computed(() => auth.signedIn && (!tenant.storefront || tokens.tenantId === tenant.storefront.id))
@@ -92,7 +97,46 @@ async function switchTenant(event) {
 <template>
   <p v-if="offline" class="offline" role="alert">The server is not responding. Changes can't be saved right now.</p>
   <router-view v-if="route.meta.superAdmin || route.meta.bare || route.meta.platform" :key="route.path" />
-  <div v-else-if="route.meta.storefront || !auth.isStaff" class="storefront-shell" :style="{ '--storefront-accent': storefrontConfig.accent, '--storefront-bg': storefrontConfig.background, '--storefront-secondary': storefrontConfig.secondary, '--storefront-text': storefrontConfig.text, '--storefront-font': storefrontConfig.font, '--storefront-button-radius': storefrontConfig.buttonShape === 'pill' ? '999px' : storefrontConfig.buttonShape === 'square' ? '3px' : '10px', '--storefront-catalog-bg': storefrontConfig.catalogBackground, '--storefront-card-bg': storefrontConfig.productCardBackground, '--storefront-card-radius': `${storefrontConfig.productCardRadius}px`, '--storefront-columns': storefrontConfig.catalogColumns, '--storefront-footer-bg': storefrontConfig.footerBackground }">
+  <div v-else-if="route.meta.storefront || !auth.isStaff" class="storefront-shell" :class="{ 'storefront-marketplace': storefrontConfig.layout === 'marketplace' }" :style="{ '--storefront-accent': storefrontConfig.accent, '--storefront-bg': storefrontConfig.background, '--storefront-secondary': storefrontConfig.secondary, '--storefront-text': storefrontConfig.text, '--storefront-font': storefrontConfig.font, '--storefront-button-radius': storefrontConfig.buttonShape === 'pill' ? '999px' : storefrontConfig.buttonShape === 'square' ? '3px' : '10px', '--storefront-catalog-bg': storefrontConfig.catalogBackground, '--storefront-card-bg': storefrontConfig.productCardBackground, '--storefront-card-radius': `${storefrontConfig.productCardRadius}px`, '--storefront-columns': storefrontConfig.catalogColumns, '--storefront-footer-bg': storefrontConfig.footerBackground }">
+    <template v-if="storefrontConfig.layout === 'marketplace'">
+      <header class="mp-topbar">
+        <div class="mp-topbar-inner">
+          <router-link :to="shopPath()" class="mp-brand" :aria-label="`${brandName} home`">
+            <img v-if="storefrontConfig.logoUrl" class="mp-brand-img" :src="storefrontConfig.logoUrl" alt="" />
+            <span v-else class="mp-brand-mark" aria-hidden="true">{{ brandName.slice(0, 1) }}</span>
+            <span><strong>{{ brandName }}</strong><small>{{ storefrontConfig.heroEyebrow }}</small></span>
+          </router-link>
+          <form class="mp-header-search" @submit.prevent="submitMpSearch">
+            <input v-model="mpHeaderSearch" type="search" placeholder="Search for products, ideas and more" aria-label="Search products" />
+            <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg></button>
+          </form>
+          <nav class="mp-header-nav" aria-label="Shop">
+            <router-link :to="shopPath()" exact-active-class="mp-nav-active">Home</router-link>
+            <router-link :to="shopPath('/products')" active-class="mp-nav-active">Shop</router-link>
+            <router-link :to="shopPath('/categories')" active-class="mp-nav-active">Collections</router-link>
+            <router-link :to="shopPath('/track')" active-class="mp-nav-active">Track</router-link>
+          </nav>
+          <div class="mp-header-actions">
+            <router-link :to="accountLink" class="mp-icon-btn" :aria-label="storefrontCustomer ? 'Account' : 'Sign in'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M4.8 20c.7-3.5 3.2-5.3 7.2-5.3s6.5 1.8 7.2 5.3" /></svg></router-link>
+            <router-link :to="shopPath('/cart')" class="mp-icon-btn mp-bag-btn" aria-label="Basket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z" /><path d="M9 9V6a3 3 0 0 1 6 0v3" /></svg><span v-if="cart.count" class="mp-bag-count">{{ cart.count }}</span></router-link>
+            <button v-if="auth.signedIn" class="mp-signout-btn" @click="signOut">{{ storefrontCustomer ? 'Sign out' : 'Switch' }}</button>
+          </div>
+        </div>
+      </header>
+      <main class="store-main" :class="{ 'store-main-home': route.meta.storefront && route.path === shopPath() }" :style="{ fontFamily: storefrontConfig.font }"><router-view :key="route.fullPath" /></main>
+      <footer class="mp-footer">
+        <div class="mp-footer-inner">
+          <span>© {{ year }} {{ brandName }}. {{ storefrontConfig.footerNote }}</span>
+          <div class="mp-footer-links">
+            <router-link :to="shopPath('/products')">Shop</router-link>
+            <router-link :to="shopPath('/categories')">Collections</router-link>
+            <router-link :to="shopPath('/track')">Track order</router-link>
+            <a v-if="storefrontConfig.footerPhone" :href="`tel:${storefrontConfig.footerPhone.replace(/[^+\d]/g, '')}`">{{ storefrontConfig.footerPhone }}</a>
+          </div>
+        </div>
+      </footer>
+    </template>
+    <template v-else>
     <div class="store-announcement" :style="{ '--storefront-accent': storefrontConfig.accent }"><span>{{ storefrontConfig.announcement }}</span><router-link :to="shopPath('/track')">Track your order <span aria-hidden="true">→</span></router-link></div>
     <header class="store-header" :style="{ '--storefront-accent': storefrontConfig.accent }"><div class="store-header-inner">
       <router-link :to="shopPath()" class="store-brand" :aria-label="`${brandName} home`"><img v-if="storefrontConfig.logoUrl" class="storefront-logo-img" :src="storefrontConfig.logoUrl" alt="" /><span v-else class="store-brand-mark" aria-hidden="true">C</span><span>{{ brandName }}<small>EVERYDAY GOODS</small></span></router-link>
@@ -112,6 +156,7 @@ async function switchTenant(event) {
       <div class="store-footer-links"><strong>Your account</strong><router-link :to="shopPath('/cart')">Shopping basket</router-link><router-link :to="accountLink">{{ storefrontCustomer ? 'Account details' : 'Sign in' }}</router-link><router-link v-if="storefrontCustomer" :to="shopPath('/notifications')">Notifications</router-link></div>
       <div v-if="storefrontConfig.footerPhone || storefrontConfig.footerLocation || footerSocials.length" class="store-footer-links store-footer-contact"><strong>Contact</strong><a v-if="storefrontConfig.footerPhone" :href="`tel:${storefrontConfig.footerPhone.replace(/[^+\d]/g, '')}`">{{ storefrontConfig.footerPhone }}</a><a v-if="footerLocationUrl" :href="footerLocationUrl" target="_blank" rel="noopener noreferrer">{{ storefrontConfig.footerLocation }} · Map</a><div v-if="footerSocials.length" class="store-footer-socials"><a v-for="social in footerSocials" :key="social.name" :href="social.url" target="_blank" rel="noopener noreferrer">{{ social.name }}</a></div></div>
     </div><div class="store-copyright">© {{ year }} {{ brandName }}. {{ storefrontConfig.footerNote }}</div></footer>
+    </template>
   </div>
   <div v-else class="shell">
     <header class="topbar"><button class="icon-btn menu-btn" :aria-expanded="menu" aria-label="Menu" @click="menu = !menu">☰</button><router-link to="/dashboard" class="brand mobile-brand">{{ brandName }}</router-link><div class="top-context"><span class="top-context-label">{{ brandName }}</span><span class="top-context-divider">/</span><strong>{{ pageTitle }}</strong></div>

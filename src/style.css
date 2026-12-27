@@ -1384,6 +1384,38 @@ td { font-size: .9rem; }
 .storefront-shell .shop-product-grid .tile:hover:not(:disabled) .tile-action { filter: brightness(.88); }
 .storefront-shell .catalog-filters button.active { border-color: var(--storefront-accent, #bd4f69); background: var(--storefront-accent, #bd4f69); }
 .storefront-shell .store-footer { background-color: var(--storefront-footer-bg, #4b2d3a); }
+
+/* Marketplace (TechVerse) storefront shell */
+.storefront-marketplace { background: var(--storefront-bg, #f7f7f9); color: var(--storefront-text, #111827); font-family: var(--storefront-font, 'Plus Jakarta Sans', system-ui, sans-serif); }
+.mp-topbar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.mp-topbar-inner { max-width: 1260px; margin: 0 auto; padding: .7rem clamp(.75rem, 2.5vw, 1.5rem); display: grid; grid-template-columns: auto minmax(12rem, 1fr) auto auto; align-items: center; gap: 1.25rem; }
+.mp-brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: #111827; }
+.mp-brand-img { width: 2.1rem; height: 2.1rem; object-fit: contain; border-radius: 8px; }
+.mp-brand-mark { width: 2.1rem; height: 2.1rem; border-radius: 8px; background: var(--storefront-accent, #c81e2b); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 1rem; }
+.mp-brand strong { display: block; font-size: 1.05rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.mp-brand small { display: block; font-size: .62rem; color: #6b7280; font-weight: 500; }
+.mp-header-search { display: flex; align-items: center; background: #f3f4f6; border-radius: 999px; padding: .22rem .25rem .22rem 1rem; max-width: 28rem; width: 100%; justify-self: center; }
+.mp-header-search input { border: 0; background: transparent; outline: none; width: 100%; font: inherit; font-size: .8rem; color: #111827; }
+.mp-header-search button { width: 2rem; height: 2rem; border-radius: 50%; border: 0; background: #111827; color: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+.mp-header-search svg { width: .95rem; height: .95rem; stroke: currentColor; fill: none; stroke-width: 2.2; }
+.mp-header-nav { display: flex; align-items: center; gap: 1.2rem; }
+.mp-header-nav a { text-decoration: none; color: #4b5563; font-size: .82rem; font-weight: 600; padding: .35rem 0; border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }
+.mp-header-nav a:hover, .mp-header-nav a.mp-nav-active { color: var(--storefront-accent, #c81e2b); border-bottom-color: var(--storefront-accent, #c81e2b); }
+.mp-header-actions { display: flex; align-items: center; gap: .55rem; }
+.mp-icon-btn { position: relative; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid #e5e7eb; background: #fff; color: #111827; display: grid; place-items: center; text-decoration: none; }
+.mp-icon-btn svg { width: 1.05rem; height: 1.05rem; stroke: currentColor; fill: none; stroke-width: 1.9; }
+.mp-bag-count { position: absolute; top: -.25rem; right: -.25rem; min-width: 1.15rem; height: 1.15rem; padding: 0 .25rem; border-radius: 999px; background: var(--storefront-accent, #c81e2b); color: #fff; font-size: .62rem; font-weight: 800; display: grid; place-items: center; }
+.mp-signout-btn { border: 1px solid #e5e7eb; background: #fff; color: #374151; border-radius: 999px; padding: .35rem .75rem; font-size: .72rem; font-weight: 600; cursor: pointer; }
+.mp-footer { background: var(--storefront-footer-bg, #ffffff); border-top: 1px solid #e5e7eb; color: #6b7280; font-size: .75rem; }
+.mp-footer-inner { max-width: 1260px; margin: 0 auto; padding: 1rem clamp(.75rem, 2.5vw, 1.5rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.mp-footer-links { display: flex; flex-wrap: wrap; gap: 1rem; }
+.mp-footer-links a { color: #4b5563; text-decoration: none; font-weight: 600; }
+.mp-footer-links a:hover { color: var(--storefront-accent, #c81e2b); }
+@media (max-width: 860px) {
+  .mp-topbar-inner { grid-template-columns: auto 1fr auto; }
+  .mp-header-search { grid-column: 1 / -1; max-width: none; order: 4; }
+  .mp-header-nav { display: none; }
+}
 @media (max-width: 900px) {
   .storefront-shell .shop-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

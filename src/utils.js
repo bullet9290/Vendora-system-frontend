@@ -31,6 +31,40 @@ export const imageOf = (p) => {
 export const saleTotal = (s) => s?.total_amount ?? s?.total ?? s?.grand_total
 export const receiptOf = (s) => s?.receipt_number || s?.id?.slice(0, 8)
 
+export function localDateKey(value = new Date()) {
+  const d = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export function summarizeDailyServices(salesList, targetDate = localDateKey()) {
+  const byService = new Map()
+  let totalCount = 0
+  let totalRevenue = 0
+  for (const sale of salesList || []) {
+    if (!sale || ['cancelled', 'refunded'].includes(sale.status)) continue
+    if (targetDate && localDateKey(sale.created_at) !== targetDate) continue
+    const items = sale.items || sale.sale_items || []
+    for (const item of items) {
+      if (item?.item_type !== 'service' && !item?.service_id) continue
+      const qty = Number(item.quantity) || 0
+      const lineTotal = Number(item.line_total ?? item.total ?? (Number(item.unit_price ?? item.price ?? 0) * qty)) || 0
+      const key = item.service_id || item.product_name || item.name || 'Service'
+      const current = byService.get(key) || { id: key, name: item.product_name || item.name || 'Service', quantity: 0, revenue: 0 }
+      current.quantity += qty
+      current.revenue = round(current.revenue + lineTotal)
+      byService.set(key, current)
+      totalCount += qty
+      totalRevenue = round(totalRevenue + lineTotal)
+    }
+  }
+  return {
+    totalCount,
+    totalRevenue,
+    services: [...byService.values()].sort((a, b) => b.revenue - a.revenue),
+  }
+}
+
 /** Drop empty strings so optional fields are omitted from request bodies. */
 export const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined && v !== null))
 
