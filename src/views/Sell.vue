@@ -157,13 +157,12 @@ async function complete() {
     })
     const fingerprint = JSON.stringify(saleBody)
     if (pendingSaleAttempt.value?.fingerprint !== fingerprint) {
-      pendingSaleAttempt.value = { fingerprint, idempotency_key: crypto.randomUUID(), client_created_at: new Date().toISOString() }
+      pendingSaleAttempt.value = { fingerprint, idempotency_key: crypto.randomUUID() }
     }
     const sale = await sales.create({
       ...saleBody,
       idempotency_key: pendingSaleAttempt.value.idempotency_key,
       offline_sync: false,
-      client_created_at: pendingSaleAttempt.value.client_created_at,
     })
     finished.value = { sale, change: changeDue, total: saleTotal(sale) ?? total.value }
     reset()
